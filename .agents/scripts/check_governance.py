@@ -66,17 +66,25 @@ for topic, owner, pat in TOPICS:
         add("BLOCK", "DUP_NORM", "「%s」权威=%s，但 %s 仍在重复定义" % (topic, owner, sorted(set(dup))))
 
 # 3. ORPHAN: docs/**、.agents/**（含 scripts/templates/drafts）与 scripts/** 必须有引用
-ref_text = agents + "\n" + "\n".join(rules_text.values())
+ref_sources = [agents] + list(rules_text.values()) + [read(p) for p in skill_md]
+for _ref_doc in ("docs/governance-map.md", "README.md"):
+    if os.path.exists(os.path.join(ROOT, _ref_doc)):
+        ref_sources.append(read(_ref_doc))
+ref_text = "\n".join(ref_sources)
+EXEMPT_PREFIX = (".agents/skills/", ".agents/approvals/", ".agents/drafts/",
+                 "docs/audits/", "docs/plans/")
 EXEMPT_NAME = {"README.md", "requirements.txt", "check_governance.py"}
 for rel in list(walk(".agents")) + list(walk("docs")) + list(walk("scripts")):
-    if rel.startswith(".agents/skills/"):
+    if rel.startswith(EXEMPT_PREFIX):
         continue
     if os.path.basename(rel) in EXEMPT_NAME:
         continue
     parts = rel.split("/")
-    if any("/".join(parts[:i]) + "/" in ref_text for i in range(1, len(parts))) or rel in ref_text:
+    # 目录级引用只认二级及以下（如 .agents/scripts/、docs/design/）；
+    # 顶级 docs/ .agents/ scripts/ 在 AGENTS.md 恒出现，不能用来兜底。
+    if rel in ref_text or any("/".join(parts[:i]) + "/" in ref_text for i in range(2, len(parts))):
         continue
-    add("WARN", "ORPHAN", "%s 零引用（AGENTS.md 与 rules 均未提及）" % rel)
+    add("WARN", "ORPHAN", "%s 零引用（AGENTS.md/rules/skills/governance-map/README 均未提及）" % rel)
 
 # 4. SECRETS: 递归扫描治理面全部文本文件
 SECRET = re.compile(
@@ -210,12 +218,40 @@ for f, t in rules_text.items():
     if not re.fullmatch(r"[1-9][0-9]*", meta["version"]):
         add("BLOCK", "RULE_META", "rules/%s version 非正整数：%s" % (f, meta["version"] or "空"))
 
-# 6c. INDEX_TRIGGER: AGENTS.md §5 每条规则索引行必须带「读当」
-for i, ln in enumerate(agents.splitlines(), 1):
-    if not ln.lstrip().startswith("- ") or ".agents/rules/" not in ln:
-        continue
-    if "读当" not in ln:
-        add("BLOCK", "INDEX_TRIGGER", "AGENTS.md:%d 规则索引行缺「读当」触发词" % i)
+# 6c. INDEX_TRIGGER: 规则索引行必须带「读当」，且与 rules frontmatter trigger 语义对齐
+TRIG_STRIP = re.compile(r"[\s，。；：、（）()「」【】]")
+TRIG_MIN = 0.35
+
+def _bigrams(text):
+    s = TRIG_STRIP.sub("", text or "")
+    return {s[i:i + 2] for i in range(len(s) - 1)}
+
+triggers = {}
+for f, t in rules_text.items():
+    head_lines, _ = split_meta(t)
+    for ln in head_lines or []:
+        if ln.strip().startswith("trigger:"):
+            triggers[f] = ln.split(":", 1)[1].strip()
+agents_lines = agents.splitlines()
+for f in rule_files:
+    needle = ".agents/rules/" + f
+    hits = [i for i, ln in enumerate(agents_lines)
+            if ln.lstrip().startswith("- ") and needle in ln]
+    for i in hits:
+        ln = agents_lines[i]
+        if "读当" not in ln:
+            add("BLOCK", "INDEX_TRIGGER", "AGENTS.md:%d 规则索引行缺「读当」触发词" % (i + 1))
+            continue
+        trig = triggers.get(f, "")
+        tb = _bigrams(trig)
+        if not tb:
+            continue
+        db = _bigrams(ln.split("读当", 1)[1])
+        ratio = len(tb & db) / float(len(tb))
+        if ratio < TRIG_MIN:
+            add("BLOCK", "INDEX_TRIGGER",
+                "AGENTS.md:%d 的「读当」与 rules/%s trigger 重合度 %.2f < %.2f（trigger=%s）"
+                % (i + 1, f, ratio, TRIG_MIN, trig))
 
 # 7. SKILL_META: 技能 frontmatter 与 DSH 目录渲染契约
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -253,8 +289,9 @@ if os.path.isdir(os.path.join(ROOT, ".agents/modes")):
 if not os.path.exists(os.path.join(ROOT, ".agents/skills/task-modes/SKILL.md")):
     add("BLOCK", "STRUCTURE", "skills/task-modes/SKILL.md 缺失")
 nums = [int(f[:2]) for f in rule_files if re.match(r"^\d\d-", f)]
-if nums and nums != list(range(1, len(nums) + 1)):
-    add("WARN", "STRUCTURE", "rules 编号不连续：%s" % nums)
+# 规则 06 已降级为参考模板；编号允许留空洞，但必须严格递增且无重号
+if nums and nums != sorted(set(nums)):
+    add("WARN", "STRUCTURE", "rules 编号须严格递增且无重号：%s" % nums)
 
 # 9. CLAIMS: 关键运行时数字必须与实现一致
 CLAIMS = [

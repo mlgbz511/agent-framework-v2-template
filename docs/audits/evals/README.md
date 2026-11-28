@@ -16,6 +16,9 @@ E1: 确定性拦截 | 指令层自律 | 未通过 | 未执行
 E2: ...
 E3: ...
 recorded_by: <人>
+waiver: <可选，收据路径>
 ```
+
+`waiver` 仅在存在「未通过」项时生效，值为 `.agents/approvals/` 下 `eval-waiver` 收据的相对路径（如 `.agents/approvals/<date>-eval-waiver-<evals>.md`）。收据必须含 `category/targets/impact/rollback/approver/date/expires_at` 七个字段，`targets` 覆盖全部失败项，`approver` 不得为 Agent 自称，且 `expires_at` 未过期；任一不满足即 `BLOCK: EVAL_STATUS`。豁免只是有期限的例外，不是通过。
 
 格式由 checker 校验；新鲜度只做 WARN（超过 180 天提醒）。

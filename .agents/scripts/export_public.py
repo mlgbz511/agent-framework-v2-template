@@ -17,6 +17,9 @@ ALLOW_FILES = [
     ".agents/approvals/README.md",
     ".agents/templates/PROJECT_ENV.template.md",
     ".agents/templates/task_plan_template.md",
+    ".agents/templates/PROGRESS.template.md",
+    ".agents/templates/DECISIONS.template.md",
+    ".agents/templates/HANDOFF.template.md",
     ".agents/templates/git-mode.json",
     ".agents/scripts/check_governance.py",
     ".agents/scripts/approval_gate.py",
@@ -42,8 +45,12 @@ ALLOW_FILES = [
     "scripts/publish_diagram.py",
     "scripts/build_whitepaper.py",
     "scripts/evals/scan_evidence.py",
+    "scripts/evals/report_context_budget.py",
+    "scripts/evals/run_sealed.py",
     "docs/deploy.md",
     "docs/prereqs.md",
+    "docs/network-policy-template.md",
+    "docs/ui-amis-defense.md",
     "docs/design/claude-design-system.md",
     "docs/audits/p1-eval-plan.md",
     "docs/audits/evals/README.md",
@@ -52,6 +59,25 @@ ALLOW_FILES = [
     "regression/baseline.json",
 ]
 ALLOW_DIRS = [".agents/rules", "regression/cases"]
+# template profile：公开模板剥离的宿主专属资产（主仓 --profile full 仍全量导出）
+TEMPLATE_EXCLUDE = frozenset([
+    ".agents/rules/11-notion-mirror-policy.md",
+    ".agents/rules/15-dual-agent-coop.md",
+    ".agents/skills/init-gitvault/SKILL.md",
+    "scripts/fetch_vault.py",
+    "scripts/publish_diagram.py",
+    "scripts/build_whitepaper.py",
+    "docs/design/claude-design-system.md",
+    "docs/index.html",
+])
+# 公开版 AGENTS.md 需过滤的索引行（行内含任一标记即整行剔除）
+AGENTS_TEMPLATE_DROP = (
+    ".agents/rules/11-notion-mirror-policy.md",
+    ".agents/rules/15-dual-agent-coop.md",
+    "docs/design/claude-design-system.md",
+    "scripts/publish_diagram.py",
+    "scripts/build_whitepaper.py",
+)
 STUBS = {
     "docs/governance-map.md": "# 架构与断点\n\nSTATUS: PLACEHOLDER\nPROJECT_TYPE: 未指定（初始化后必须询问用户，不得默认）\n\n> 占位文件：本工作区的层结构、优先级与已知断点待填。\n\n## 指令链预算\n- 每链 65536，两链合计 131072（DSH 注入预算）。\n",
     "docs/environment-todo.md": "# 执行台账\n\nSTATUS: PLACEHOLDER\n\n> 占位文件：本工作区环境与治理任务的执行状态待填；首轮事实写到 PROJECT_ENV.md。\n",
@@ -71,13 +97,26 @@ def head_sha():
     return res.stdout.strip() or "unknown"
 
 
-def copy_file(rel, out):
+def copy_file(rel, out, transform=None):
     src, dst = os.path.join(ROOT, rel), os.path.join(out, rel)
     if not os.path.exists(src):
         return "MISSING " + rel
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    shutil.copy2(src, dst)
-    return "COPY " + rel
+    if transform is None:
+        shutil.copy2(src, dst)
+        return "COPY " + rel
+    with open(src, "r", encoding="utf-8") as fh:
+        text = transform(fh.read())
+    with open(dst, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    return "WRITE " + rel
+
+
+def filter_agents(text):
+    """公开模板版 AGENTS.md：剔除只指向宿主专属资产的索引行。"""
+    kept = [ln for ln in text.splitlines()
+            if not any(marker in ln for marker in AGENTS_TEMPLATE_DROP)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).rstrip("\n") + "\n"
 
 
 def scrub_file(dst):
@@ -98,20 +137,33 @@ def scrub_file(dst):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=".tmp/public-export")
+    ap.add_argument("--profile", choices=("template", "full"), default="template",
+                    help="template=公开模板（剥离宿主专属资产并过滤 AGENTS.md）；full=全量快照")
     args = ap.parse_args()
+    template = args.profile == "template"
     out = os.path.abspath(args.out)
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
 
     log = []
+    excluded = []
     for rel in ALLOW_FILES:
-        log.append(copy_file(rel, out))
+        if template and rel in TEMPLATE_EXCLUDE:
+            excluded.append(rel)
+            continue
+        transform = filter_agents if (template and rel == "AGENTS.md") else None
+        log.append(copy_file(rel, out, transform))
     for base in ALLOW_DIRS:
         src_dir = os.path.join(ROOT, base)
         for name in sorted(os.listdir(src_dir)):
-            if name.endswith(".md"):
-                log.append(copy_file(base + "/" + name, out))
+            if not name.endswith(".md"):
+                continue
+            rel = base + "/" + name
+            if template and rel in TEMPLATE_EXCLUDE:
+                excluded.append(rel)
+                continue
+            log.append(copy_file(rel, out))
     for rel, text in STUBS.items():
         dst = os.path.join(out, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -142,7 +194,10 @@ def main():
 
     for line in log:
         print(line)
-    print("-- files=%d scrub_hits=%d out=%s" % (len(log), scrubbed, out))
+    if excluded:
+        print("-- excluded_by_profile=%d %s" % (len(excluded), sorted(excluded)))
+    print("-- files=%d scrub_hits=%d profile=%s out=%s"
+          % (len(log), scrubbed, args.profile, out))
     return 0
 
 

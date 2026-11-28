@@ -15,5 +15,5 @@ description: 兼容别名：/init-agent 或说“初始化项目/初始化工作
 
 ## 禁止
 
-- 不得自行生成 rules 01–13 旧模板；
+- 不得自行生成旧版 rules 模板（以 governance-init 的 `assets/rules/` 为准；现行规则集 01–05、07–15，规则 06 已降级为 `docs/network-policy-template.md`）；
 - 不得跳过 checker/verify 直接宣布完成。

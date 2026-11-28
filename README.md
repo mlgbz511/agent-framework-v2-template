@@ -6,7 +6,7 @@
 
 ## 用途
 
-把一个工作区初始化为受治理的 agent workspace：AGENTS.md 指令链、rules 01-15、checker 静态门禁、审批收据、提交钩子、governance-init 技能。
+把一个工作区初始化为受治理的 agent workspace：AGENTS.md 指令链、核心治理规则集（12 条通用核心规则 `01–05/07–10/12–14`，按需剥离宿主/平台专属扩展）、checker 静态门禁、审批收据、提交钩子、governance-init 技能。
 
 ## 三种获取方式
 
@@ -35,7 +35,7 @@ tar xzf governance-init-skills-*.tar.gz -C ~/.dsh/skills/
 
 ## 包含
 
-AGENTS.md、rules 01-15、checker / approval_gate / verify、.githooks、task-modes 与 governance-init 技能、docs/deploy.md、docs/prereqs.md。
+AGENTS.md、核心治理规则集（12 条通用核心规则 `01–05/07–10/12–14`，按需剥离宿主/平台专属扩展）、checker / approval_gate / verify、.githooks、task-modes 与 governance-init 技能、docs/deploy.md、docs/prereqs.md。
 
 ## 不包含
 

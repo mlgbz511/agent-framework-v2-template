@@ -12,6 +12,8 @@
 | git-vault 网关 | 建议 | 提交通道不可用（verify 报 WARN） |
 | DPAPI 凭据 | 建议 | 认证需手工处理 |
 
+网络域名拦截须依赖代理或沙箱层实施，不以文档代替网络隔离；需要策略参考时用 `docs/network-policy-template.md`（非强制模板）。
+
 ## 覆盖式部署（保留目标仓业务文件）
 
 ```bash
@@ -69,8 +71,8 @@ bootstrap 从 `AGENTS.md` 与 `rules/*.md` 提取反引号路径，按四类处�
 python .agents/scripts/check_governance.py --strict      # exit 0
 .agents/scripts/verify_governance.py --target .          # fail=0
 # 收据门禁（在目标仓里）
-echo "<!-- probe -->" >> .agents/rules/06-domain-whitelist.md
-git add -A && sh .githooks/pre-commit; echo exit=$?      # 期望 1
+echo "<!-- probe -->" >> .agents/rules/14-git-workflow.md
+git add -A && sh .githooks/pre-commit; echo exit=$?      # 期望 1（探针改动须随后还原）
 ```
 
 ## 写入口模式（git-mode）

@@ -46,8 +46,8 @@ SKIP_REF = (".agents/", ".agents/skills/", "docs/", "assets/")
 OPTIONAL_REF = (
     "docs/PROGRESS.md",
     "docs/DECISIONS.md",
-    "docs/PROJECT_ENV.md",
     "docs/_pending/",
+    ".agents/git-mode.json",  # 由 bootstrap 生成，源仓可能不存在
 )
 GOV_PATHS = ("AGENTS.md", ".agents", ".githooks")
 
@@ -189,7 +189,7 @@ def plan_entry(target, rel, force):
 
 
 def collect(args):
-    items = list(FILES) + DIRS + SCRIPTS + closure()[0]
+    items = [rel for rel in FILES if os.path.exists(relsrc(rel))] + DIRS + SCRIPTS + closure()[0]
     if args.skills == "all":
         skills = [".agents/skills/" + d for d in sorted(os.listdir(relsrc(".agents/skills")))
                   if os.path.isdir(relsrc(".agents/skills/" + d))]

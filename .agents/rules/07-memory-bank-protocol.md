@@ -9,6 +9,8 @@ version: 1
 ## 适用范围
 用于跨多个阶段的复杂任务，以及当前项目明确采用 `docs/PROGRESS.md`、`docs/DECISIONS.md` 或 `docs/_pending/` 等状态文档的工作区。普通问答、一次性写作和短任务不需要建立整套 Memory Bank。
 
+需要新建账本时从模板起手，不要自造字段：`.agents/templates/PROGRESS.template.md`（目标、已完成、进行中、下一步、最新提交、未验证项）、`.agents/templates/DECISIONS.template.md`（日期、决策项、选用方案、放弃的替代方案、复核条件）、`.agents/templates/HANDOFF.template.md`（模式、分支/commit、坐标清单、已跑检查、待对方动作、未验证与风险）。
+
 ## 1. 交接触发条件
 
 出现以下任一情形时，评估是否需要归档/新会话：阶段性里程碑完成、同类错误连续触发熔断、用户明确要求交接，或对话过长而上下文可靠性开始下降。超过 20 轮只能作为提示，不单独强制切换会话。
