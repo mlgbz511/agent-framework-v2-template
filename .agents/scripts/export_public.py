@@ -22,6 +22,9 @@ ALLOW_FILES = [
     ".agents/scripts/approval_gate.py",
     ".agents/scripts/verify_governance.py",
     ".agents/scripts/export_public.py",
+    ".agents/scripts/safe_delete.py",
+    ".agents/hooks/pre_tool_guard.py",
+    ".agents/hooks/stop_gate.py",
     ".agents/scripts/requirements.txt",
     ".agents/scripts/gitingest_tool.py",
     ".agents/scripts/skill_curator.py",
@@ -35,15 +38,20 @@ ALLOW_FILES = [
     ".githooks/pre-commit",
     ".githooks/commit-msg",
     "scripts/bootstrap_workspace.py",
+    "scripts/build_skill_payload.py",
     "scripts/publish_diagram.py",
     "scripts/build_whitepaper.py",
+    "scripts/evals/scan_evidence.py",
     "docs/deploy.md",
     "docs/prereqs.md",
     "docs/design/claude-design-system.md",
     "docs/audits/p1-eval-plan.md",
     "docs/audits/evals/README.md",
+    "regression/README.md",
+    "regression/run_all.py",
+    "regression/baseline.json",
 ]
-ALLOW_DIRS = [".agents/rules"]
+ALLOW_DIRS = [".agents/rules", "regression/cases"]
 STUBS = {
     "docs/governance-map.md": "# 架构与断点\n\nSTATUS: PLACEHOLDER\nPROJECT_TYPE: 未指定（初始化后必须询问用户，不得默认）\n\n> 占位文件：本工作区的层结构、优先级与已知断点待填。\n\n## 指令链预算\n- 每链 65536，两链合计 131072（DSH 注入预算）。\n",
     "docs/environment-todo.md": "# 执行台账\n\nSTATUS: PLACEHOLDER\n\n> 占位文件：本工作区环境与治理任务的执行状态待填；首轮事实写到 PROJECT_ENV.md。\n",

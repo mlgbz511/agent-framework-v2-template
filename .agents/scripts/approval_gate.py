@@ -11,7 +11,7 @@ DEPENDENCY = (".agents/scripts/requirements.txt", "package.json", "package-lock.
               "pnpm-lock.yaml", "pyproject.toml", "poetry.lock")
 GATE = (".githooks/", ".agents/scripts/check_governance.py", ".agents/scripts/approval_gate.py")
 RECEIPT_DIR = ".agents/approvals/"
-CATEGORIES = ("deletion", "protected-change", "dependency", "gate-change")
+CATEGORIES = ("deletion", "protected-change", "dependency", "gate-change", "eval-waiver")
 REQUIRED_FIELDS = ("category", "targets", "impact", "rollback", "approver", "date")
 
 

@@ -1,0 +1,25 @@
+{
+  "saved_at": "2026-11-29T05:44:29",
+  "checks": {
+    "governance_strict": {
+      "title": "治理静态检查（check_governance.py --strict）",
+      "status": "PASS",
+      "detail": "[WAIVED] EVAL_STATUS (E2,E3): 已凭有效收据豁免 .agents/approvals/2026-11-29-eval-waiver-e2-e3.md (expires_at=2026-12-29)\r\nOK: governance checks passed (0 warnings)"
+    },
+    "secret_scan": {
+      "title": "凭据特征扫描",
+      "status": "PASS",
+      "detail": "secret_hits=0 []"
+    },
+    "machine_strings": {
+      "title": "机器特有字符串扫描",
+      "status": "PASS",
+      "detail": "exported_machine_string_hits=0 []"
+    },
+    "expected_files": {
+      "title": "被引用文件是否存在",
+      "status": "PASS",
+      "detail": "全部存在"
+    }
+  }
+}

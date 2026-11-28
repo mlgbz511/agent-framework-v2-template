@@ -46,7 +46,7 @@ version: 3
 
 卡片或申请要写明：操作内容、影响范围、最坏后果、回滚/恢复办法、Agent 建议。
 
-提交前收据门禁：命中删除、受保护路径、依赖或门禁改动时，须按 `.agents/approvals/README.md` 写收据并与改动同次提交（`.githooks/pre-commit` 调用 `approval_gate.py`）。
+提交前收据门禁：命中删除、受保护路径、依赖或门禁改动时，须按 `.agents/approvals/README.md` 写收据并与改动同次提交（`.githooks/pre-commit` 调用 `approval_gate.py`）。文件删除动作优先使用 `python .agents/scripts/safe_delete.py`（默认预览影响与受保护前缀，确认后执行；支持 `PreToolUse` / `Stop` 的宿主同时配合 `.agents/hooks/pre_tool_guard.py` 与 `.agents/hooks/stop_gate.py` 拦截越界调用）。
 
 用户已明确授权的范围，不应再次重复索要同一授权；若执行过程中风险或影响范围实质扩大，应暂停扩大的部分并重新确认。
 

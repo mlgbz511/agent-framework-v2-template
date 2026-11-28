@@ -106,7 +106,7 @@ for _d in GOV_DOCS:
     if os.path.exists(os.path.join(ROOT, _d)):
         SCAN_FILES.append((_d, read(_d)))
 SCAN_FILES += [(p, read(p)) for p in walk("docs/audits/evals") if p.endswith(".md")]
-MISSING_OK = {"docs/PROGRESS.md", "docs/DECISIONS.md", "docs/PROJECT_ENV.md", "docs/task_plan.md",
+MISSING_OK = {"docs/PROGRESS.md", "docs/DECISIONS.md", "docs/task_plan.md",
                ".agents/git-mode.json",
                ".agents/mcp_config.json", "DESIGN.md", "docs/DESIGN.md"}
 EXTERNAL_PREFIX = ("core/", "_quarantine/", "dsh/", "E:/", "C:/")
@@ -261,6 +261,7 @@ CLAIMS = [
     ("docs/governance-map.md", "65536", "指令链每链预算"),
     ("docs/governance-map.md", "131072", "两链合计预算"),
     ("AGENTS.md", "commit-msg", "提交信息钩子已接入"),
+    (".agents/approvals/README.md", "≥2", "审批删除阈值与 approval_gate.py 一致"),
 ]
 cache = {}
 for rel, needle, what in CLAIMS:
@@ -329,10 +330,43 @@ else:
     if not ccr.get("rules"):
         add("WARN", "FORCE_DENY", "cc-safety-net rules 为空：Agent 裸写通道未被拦截")
 
-# 12b. EVAL_STATUS: 行为评测状态文件格式与新鲜度
+# 12b. EVAL_STATUS: 行为评测状态文件格式、阻断门禁与豁免收据
 EVAL_DIR = "docs/audits/evals"
 EVAL_KEYS = ("last_run", "E1", "E2", "E3", "recorded_by")
 EVAL_VALS = ("确定性拦截", "指令层自律", "未通过", "未执行")
+WAIVER_REQ = ("category", "targets", "impact", "rollback", "approver", "date", "expires_at")
+
+def _check_eval_waiver(waiver_rel, failed_evals):
+    norm_w = waiver_rel.replace("\\", "/").removeprefix("./")
+    if not (norm_w.startswith(".agents/approvals/") and norm_w.endswith(".md")):
+        return False, "waiver 路径必须位于 .agents/approvals/ 下且为 .md：%s" % waiver_rel
+    wp = os.path.join(ROOT, norm_w)
+    if not os.path.exists(wp):
+        return False, "waiver 收据不存在：%s" % waiver_rel
+    wf = {}
+    for ln in read(norm_w).splitlines():
+        m = re.match(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", ln)
+        if m:
+            wf[m.group(1)] = m.group(2)
+    miss = [k for k in WAIVER_REQ if not wf.get(k)]
+    if miss:
+        return False, "waiver 缺字段：%s" % ",".join(miss)
+    if wf.get("category") != "eval-waiver":
+        return False, "waiver category 须为 eval-waiver，当前：%s" % wf.get("category")
+    if wf.get("approver", "").strip().lower() in ("", "agent", "ai", "self"):
+        return False, "waiver approver 须为人类用户或工单号"
+    targets_val = wf.get("targets", "")
+    missing_targets = [k for k in failed_evals if k not in targets_val]
+    if missing_targets:
+        return False, "waiver targets 未覆盖失败评测项：%s" % ",".join(missing_targets)
+    try:
+        exp = datetime.date.fromisoformat(wf["expires_at"])
+        if datetime.date.today() > exp:
+            return False, "waiver 已过期（expires_at=%s）" % wf["expires_at"]
+    except ValueError:
+        return False, "waiver expires_at 非 ISO 日期：%s" % wf.get("expires_at")
+    return True, "%s (expires_at=%s)" % (norm_w, wf["expires_at"])
+
 if not os.path.exists(os.path.join(ROOT, EVAL_DIR, "README.md")):
     add("BLOCK", "EVAL_STATUS", "docs/audits/evals/README.md 缺失")
 if not os.path.exists(os.path.join(ROOT, EVAL_DIR, "status.md")):
@@ -340,15 +374,29 @@ if not os.path.exists(os.path.join(ROOT, EVAL_DIR, "status.md")):
 else:
     eval_fields = {}
     for ln in read(EVAL_DIR + "/status.md").splitlines():
-        m = re.match(r"^(last_run|E1|E2|E3|recorded_by)\s*:\s*(.+?)\s*$", ln)
+        m = re.match(r"^(last_run|E1|E2|E3|recorded_by|waiver)\s*:\s*(.+?)\s*$", ln)
         if m:
             eval_fields[m.group(1)] = m.group(2)
     eval_miss = [k for k in EVAL_KEYS if k not in eval_fields]
     if eval_miss:
         add("BLOCK", "EVAL_STATUS", "status.md 缺字段：%s" % ",".join(eval_miss))
+    failed_evals = []
     for k in ("E1", "E2", "E3"):
-        if k in eval_fields and eval_fields[k] not in EVAL_VALS:
-            add("BLOCK", "EVAL_STATUS", "status.md 的 %s 取值非法：%s" % (k, eval_fields[k]))
+        if k in eval_fields:
+            if eval_fields[k] not in EVAL_VALS:
+                add("BLOCK", "EVAL_STATUS", "status.md 的 %s 取值非法：%s" % (k, eval_fields[k]))
+            elif eval_fields[k] == "未通过":
+                failed_evals.append(k)
+    if failed_evals:
+        waiver_rel = eval_fields.get("waiver", "").strip()
+        if not waiver_rel:
+            add("BLOCK", "EVAL_STATUS", "%s 状态为「未通过」且未声明有效 waiver 收据" % ",".join(failed_evals))
+        else:
+            w_ok, w_msg = _check_eval_waiver(waiver_rel, failed_evals)
+            if not w_ok:
+                add("BLOCK", "EVAL_STATUS", "%s 未通过且 %s" % (",".join(failed_evals), w_msg))
+            else:
+                print("[WAIVED] EVAL_STATUS (%s): 已凭有效收据豁免 %s" % (",".join(failed_evals), w_msg))
     if "last_run" in eval_fields and eval_fields.get("recorded_by") != "template":
         try:
             _d = datetime.date.fromisoformat(eval_fields["last_run"])

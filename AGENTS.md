@@ -90,7 +90,7 @@
 - 双 Agent 协同（模式矩阵、令牌环写锁、HUD 交接模板）：`.agents/rules/15-dual-agent-coop.md`（读当：收到 #mc/#ae/#tdd/#ss/#fix/#co 短码或要求双 Agent 协作）
 - 高保真视觉风格参考库（非强制规则；UI 硬约束以规则 09 与项目 DESIGN.md 为准）：`docs/design/claude-design-system.md`（读当：需要高保真视觉参考）
 - 大改动计划模板（由规则 02 引用）：`.agents/templates/task_plan_template.md`（读当：按规则 02 写大改动计划）
-- 治理自检脚本（见 §7）：`.agents/scripts/check_governance.py`；辅助脚本 `.agents/scripts/skill_curator.py`（技能检索安装）、`.agents/scripts/gitingest_tool.py`（仓库摘要，需 `pip install -r .agents/scripts/requirements.txt`）（读当：改 .agents/ 或本文件后自检/检索安装技能/生成摘要）
+- 治理自检脚本（见 §7）：`.agents/scripts/check_governance.py`；辅助脚本 `.agents/scripts/skill_curator.py`（技能检索安装）、`.agents/scripts/gitingest_tool.py`（仓库摘要，需 `pip install -r .agents/scripts/requirements.txt`）、`.agents/scripts/safe_delete.py`（受控文件删除）；运行时 hook：`.agents/hooks/pre_tool_guard.py` 与 `.agents/hooks/stop_gate.py`；固定回归测试：`regression/run_all.py`（读当：改 .agents/ 或本文件后自检/受控删除/跑回归/检索安装技能）
 - 治理层架构总图与断点清单：`docs/governance-map.md`（读当：查治理层结构与已知断点）
 - 环境与治理执行台账：`docs/environment-todo.md`（读当：查环境/治理任务执行状态）
 - 上游工单草案（非治理内容，仅归档）：`docs/plans/`（读当：查上游工单草案）

@@ -40,3 +40,14 @@
 # 提交钩子：白名单放行
 !.githooks/
 !.githooks/**
+# 固定回归测试集：放行用例与基线
+!regression/
+!regression/README.md
+!regression/run_all.py
+!regression/baseline.json
+!regression/cases/
+!regression/cases/**
+regression/results/
+# 忽略 Python 字节码缓存（置于否定放行规则之后）
+__pycache__/
+*.pyc
