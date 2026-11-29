@@ -1,12 +1,13 @@
 # 环境前置依赖
 
-> 只写机器级依赖：仓库装不了、也不该偷偷装。每条给检查命令与修复入口；实测日期 2026-11-19。
+> 只写机器级依赖：仓库装不了、也不该偷偷装。每条给检查命令与修复入口；实测日期 2026-11-30。
 
 ## 1. Python 3
 
 - 检查：`python --version`
 - 用途：checker、approval_gate、bootstrap、verify
 - 缺失：安装 Python 3.11+ 并确保 `python` 在 PATH
+- Windows PATH 坑：须将真实 Python 安装目录与 `Git\bin` 置于 `WindowsApps` 之前，避免命中 0 字节 `WindowsApps\bash.exe`/`python.exe` 别名导致无头子进程或钩子挂死。
 
 ## 2. cc-safety-net（裸 git 拦截）
 
@@ -18,8 +19,9 @@
 ## 3. git-vault（提交与凭据通道）
 
 - 检查：`curl -s http://127.0.0.1:8765/api/status`
-- 期望：200 JSON
+- 期望：200 JSON（或由 `git-vault` MCP 在提交时通过 `daemon.vbs` 按需拉起）
 - 修复：启动 `<path>/...` 的 server；仓库需登记在 git-vault 工具仓的 config 目录（managed_repos.json，不在本仓）
+- 生命周期与休眠：支持按需拉起与 10 分钟空闲自动退出（`GIT_VAULT_IDLE_EXIT_SEC`，默认 `600`，设为 `0` 禁用）；`8765` 休眠时，在启用 `.agents/git-mode.json`（`mode: "vault"`）的仓库中单独运行 `check_governance.py --strict` 会提示 `[WARN] GIT_MODE: vault 离线`，经 `git-vault` MCP 提交时会自动唤醒。
 - verify 显示：`git-vault 网关不可达`
 
 ## 4. DPAPI 凭据
