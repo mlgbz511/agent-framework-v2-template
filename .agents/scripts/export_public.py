@@ -26,8 +26,13 @@ ALLOW_FILES = [
     ".agents/scripts/verify_governance.py",
     ".agents/scripts/export_public.py",
     ".agents/scripts/safe_delete.py",
+    ".agents/hooks/hooks.json",
     ".agents/hooks/pre_tool_guard.py",
+    ".agents/hooks/post_tool_use.py",
+    ".agents/hooks/pre_invocation.py",
     ".agents/hooks/stop_gate.py",
+    ".agents/hooks/lib/session_state.py",
+    ".agents/hooks/lib/test_audit.py",
     ".agents/scripts/requirements.txt",
     ".agents/scripts/gitingest_tool.py",
     ".agents/scripts/skill_curator.py",
@@ -68,6 +73,7 @@ TEMPLATE_EXCLUDE = frozenset([
     "scripts/publish_diagram.py",
     "scripts/build_whitepaper.py",
     "docs/design/claude-design-system.md",
+    "docs/multi-agent-routing-notes.md",
     "docs/index.html",
 ])
 # 公开版 AGENTS.md 需过滤的索引行（行内含任一标记即整行剔除）
@@ -75,6 +81,7 @@ AGENTS_TEMPLATE_DROP = (
     ".agents/rules/11-notion-mirror-policy.md",
     ".agents/rules/15-dual-agent-coop.md",
     "docs/design/claude-design-system.md",
+    "docs/multi-agent-routing-notes.md",
     "scripts/publish_diagram.py",
     "scripts/build_whitepaper.py",
 )
