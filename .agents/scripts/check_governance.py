@@ -583,11 +583,11 @@ if os.path.isdir(PAYLOAD_DIR):
                 if not os.path.exists(path):
                     drift.append(rel + "(missing)")
                     break
-                h = hashlib.sha256()
                 with io.open(path, "rb") as fh:
-                    for chunk in iter(lambda: fh.read(65536), b""):
-                        h.update(chunk)
-                if h.hexdigest() != want:
+                    data = fh.read()
+                if b"\x00" not in data:
+                    data = data.replace(b"\r\n", b"\n")
+                if hashlib.sha256(data).hexdigest() != want:
                     drift.append(rel)
                     break
         if drift:

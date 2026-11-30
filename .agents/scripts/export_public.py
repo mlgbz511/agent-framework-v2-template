@@ -75,7 +75,6 @@ TEMPLATE_EXCLUDE = frozenset([
     "scripts/build_whitepaper.py",
     "docs/design/claude-design-system.md",
     "docs/multi-agent-routing-notes.md",
-    "docs/index.html",
     "regression/cases/R11-01.md",
     "regression/cases/R15-01.md",
 ])
@@ -241,6 +240,14 @@ def main():
     with open(os.path.join(out, "VERSION"), "w", encoding="utf-8") as fh:
         fh.write(head_sha() + "\n")
     log.append("VERSION " + head_sha())
+
+    wp_script = os.path.join(ROOT, "scripts", "build_whitepaper.py")
+    if os.path.exists(wp_script):
+        subprocess.run(
+            [sys.executable, "-B", wp_script, "--repo", out, "--out", os.path.join(out, "docs", "index.html")],
+            check=True,
+        )
+        log.append("BUILD docs/index.html")
 
     for line in log:
         print(line)

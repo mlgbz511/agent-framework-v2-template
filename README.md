@@ -35,7 +35,8 @@ tar xzf governance-init-skills-*.tar.gz -C ~/.dsh/skills/
 
 ## 包含
 
-AGENTS.md、核心治理规则集（12 条通用核心规则 `01–05/07–10/12–14`，按需剥离宿主/平台专属扩展）、checker / approval_gate / verify、.githooks、task-modes 与 governance-init 技能、docs/deploy.md、docs/prereqs.md。
+- 在线工程白皮书：[GitHub Pages](https://mlgbz511.github.io/agent-framework-v2-template/)（由发布流构建至 `docs/index.html`）
+- 治理资产：AGENTS.md、核心治理规则集（12 条通用核心规则 `01–05/07–10/12–14`，按需剥离宿主/平台专属扩展）、checker / approval_gate / verify、.githooks、task-modes 与 governance-init 技能、docs/deploy.md、docs/prereqs.md。
 
 ## 不包含
 
