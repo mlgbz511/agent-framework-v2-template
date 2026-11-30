@@ -57,6 +57,7 @@ ALLOW_FILES = [
     "docs/prereqs.md",
     "docs/network-policy-template.md",
     "docs/ui-amis-defense.md",
+    "docs/whitepaper-spec.json",
     "docs/design/claude-design-system.md",
     "docs/audits/p1-eval-plan.md",
     "docs/audits/evals/README.md",

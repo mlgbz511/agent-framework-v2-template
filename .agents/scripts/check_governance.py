@@ -6,7 +6,7 @@
 import datetime, hashlib, io, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from receipt_validator import parse_receipt_text, validate_receipt_fields  # noqa: E402
+from receipt_validator import CATEGORIES as RECEIPT_CATEGORIES, parse_receipt_text, validate_receipt_fields  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STRICT = "--strict" in sys.argv
@@ -593,6 +593,42 @@ if os.path.isdir(PAYLOAD_DIR):
         if drift:
             add("BLOCK", "SKILL_PAYLOAD", "技能 payload 与仓内不一致 %d 个：%s（重跑 build_skill_payload）"
                 % (len(drift), drift[:3]))
+
+# 16. WHITEPAPER_DRIFT: 白皮书声明式架构规格必须与源码组件一致，防止架构变更后白皮书静默脱节
+WP_SPEC = os.path.join(ROOT, "docs/whitepaper-spec.json")
+if os.path.exists(WP_SPEC):
+    try:
+        wp = json.load(io.open(WP_SPEC, "r", encoding="utf-8"))
+    except Exception as e:
+        add("BLOCK", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 无法解析：%s" % e)
+        wp = None
+    if isinstance(wp, dict):
+        wp_layers = wp.get("layers") or []
+        wp_breaks = wp.get("breakpoints") or []
+        if not wp_layers or any(not all(k in lyr for k in ("id", "name", "carrier", "channel")) for lyr in wp_layers if isinstance(lyr, dict)):
+            add("WARN", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 的 layers 为空或缺少必填字段（id/name/carrier/channel）")
+        if not wp_breaks or any(not all(k in bp for k in ("id", "title", "impact")) for bp in wp_breaks if isinstance(bp, dict)):
+            add("WARN", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 的 breakpoints 为空或缺少必填字段（id/title/impact）")
+        tracked = wp.get("tracked_components") or {}
+        hooks_cfg_path = os.path.join(ROOT, ".agents/hooks/hooks.json")
+        if os.path.exists(hooks_cfg_path):
+            try:
+                actual_events = set((json.load(io.open(hooks_cfg_path, "r", encoding="utf-8")).get("hooks") or {}).keys())
+                spec_events = set(tracked.get("hook_events") or [])
+                if actual_events != spec_events:
+                    add("WARN", "WHITEPAPER_DRIFT",
+                        "whitepaper-spec hook_events 与 .agents/hooks/hooks.json 不一致（spec=%s, hooks=%s）"
+                        % (sorted(spec_events), sorted(actual_events)))
+            except Exception as e:
+                add("WARN", "WHITEPAPER_DRIFT", "读取 .agents/hooks/hooks.json 校验白皮书漂移失败：%s" % e)
+        spec_cats = set(tracked.get("receipt_categories") or [])
+        actual_cats = set(RECEIPT_CATEGORIES)
+        if spec_cats != actual_cats:
+            add("WARN", "WHITEPAPER_DRIFT",
+                "whitepaper-spec receipt_categories 与 receipt_validator.CATEGORIES 不一致（spec=%s, code=%s）"
+                % (sorted(spec_cats), sorted(actual_cats)))
+    elif wp is not None:
+        add("BLOCK", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 顶层必须为 JSON 对象")
 
 blocks = [m for lv, m in issues if lv == "BLOCK" or (STRICT and lv == "WARN")]
 for lv, m in issues:

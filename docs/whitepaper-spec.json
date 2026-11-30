@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "tracked_components": {
+    "hook_events": [
+      "PreToolUse",
+      "PostToolUse",
+      "PreInvocation",
+      "Stop"
+    ],
+    "receipt_categories": [
+      "deletion",
+      "protected-change",
+      "dependency",
+      "gate-change",
+      "eval-waiver"
+    ],
+    "script_domains": [
+      ".agents/scripts",
+      ".agents/hooks",
+      ".agents/hooks/lib",
+      "scripts",
+      "scripts/evals",
+      "regression"
+    ]
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "基线",
+      "title": "L1 · Runtime Baseline",
+      "carrier": "dsh-base bundle",
+      "channel": "System Prompt",
+      "evidence": "${DSH_HOME}/profiles/<profile>/package.json",
+      "kind": "soft",
+      "has_break": false,
+      "summary_lines": [
+        "dsh-base bundle → System Prompt"
+      ],
+      "break_note": ""
+    },
+    {
+      "id": 2,
+      "name": "技能目录",
+      "title": "L2 · Skill Catalog (rank 100~600)",
+      "carrier": "6 个技能根",
+      "channel": "dsh-tool-skill 渲染",
+      "evidence": "asar:2526620-2526805",
+      "kind": "soft",
+      "has_break": true,
+      "summary_lines": [
+        "仅认 SKILL.md + frontmatter (发现深度 1)"
+      ],
+      "break_note": "断点: rank 500 (~/.agents/skills) 本机缺位"
+    },
+    {
+      "id": 3,
+      "name": "指令链",
+      "title": "L3 · Instruction Chain (131,072 B)",
+      "carrier": "AGENTS.md / CLAUDE.md",
+      "channel": "dsh-agent-instructions 注入 user message",
+      "evidence": "asar:344347-344352",
+      "kind": "soft",
+      "has_break": true,
+      "summary_lines": [
+        "AGENTS.md / CLAUDE.md 注入 user message"
+      ],
+      "break_note": "断点: 不读 .agents/rules/* · 用户级 AGENTS.md 常缺失"
+    },
+    {
+      "id": 4,
+      "name": "记忆层",
+      "title": "L4 · Memory Layer (非原生)",
+      "carrier": "MEMORY.md / USER.md",
+      "channel": "dsh-mnemon 插件（非原生）",
+      "evidence": "asar 零命中",
+      "kind": "soft",
+      "has_break": false,
+      "summary_lines": [
+        "dsh-mnemon 独立存储 (MEMORY.md / USER.md)"
+      ],
+      "break_note": ""
+    },
+    {
+      "id": 5,
+      "name": "插件层",
+      "title": "L5 · Plugins & Cordis Patch",
+      "carrier": "bundles + cordis.patch.yml",
+      "channel": "Cordis YAML",
+      "evidence": "cordis.patch.yml",
+      "kind": "soft",
+      "has_break": true,
+      "summary_lines": [
+        "profile bundles + cordis.patch.yml"
+      ],
+      "break_note": "断点: 工作区 .agents/mcp_config.json 无注册即为死配置"
+    },
+    {
+      "id": 6,
+      "name": "工具沙箱",
+      "title": "L6 · Tool Sandbox",
+      "carrier": "permission presets",
+      "channel": "每次工具调用校验",
+      "evidence": "cordis.patch.yml:38-52",
+      "kind": "hard",
+      "has_break": false,
+      "summary_lines": [
+        "每次工具调用应用 permission presets"
+      ],
+      "break_note": ""
+    },
+    {
+      "id": 7,
+      "name": "运行时 Hooks 与本地门禁",
+      "title": "L7 · Runtime Hooks & Local Interceptors",
+      "carrier": ".agents/hooks/ + cc-safety-net + .githooks/",
+      "channel": "PreToolUse/PostToolUse/PreInvocation/Stop + pre-commit/commit-msg",
+      "evidence": ".agents/hooks/hooks.json & .githooks/",
+      "kind": "hard",
+      "has_break": true,
+      "summary_lines": [
+        ".agents/hooks/: PreToolUse / PostToolUse / PreInvocation / Stop",
+        "cc-safety-net + 本地 .githooks/pre-commit & commit-msg"
+      ],
+      "break_note": "断点: 未配置 Hooks 宿主仍靠 cc-safety-net 兜底"
+    },
+    {
+      "id": 8,
+      "name": "Git 写入口与网关",
+      "title": "L8 · Git Write Entry & DPAPI Vault",
+      "carrier": "git-vault MCP + DPAPI",
+      "channel": "vault_commit_push (前置 compliance_guard + approval_gate + checker)",
+      "evidence": "vault_commit_push / compliance_guard.py",
+      "kind": "hard",
+      "has_break": true,
+      "summary_lines": [
+        "唯一写入口: git-vault MCP (vault_commit_push)",
+        "对称门禁: compliance_guard → approval_gate → checker",
+        "认证管道: Windows DPAPI → stdin/stdout 传 token"
+      ],
+      "break_note": "边界: 同用户进程可解密 DPAPI · 大文件外置 _quarantine/"
+    }
+  ],
+  "breakpoints": [
+    {
+      "id": 1,
+      "title": "用户级 AGENTS.md 常缺失",
+      "impact": "跨项目全局偏好无载体，以仓内 AGENTS.md 兜底",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "title": "工作区 .agents/mcp_config.json 未被插件加载",
+      "impact": "若无 Cordis 注册即为死配置；checker 禁真实凭据入库",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "title": "安全插件规则集为空 = 纯审计",
+      "impact": "需显式配置 global-deny/rulebook.json，并叠加 .agents/hooks/pre_tool_guard.py 拦截",
+      "status": "mitigated"
+    },
+    {
+      "id": 4,
+      "title": "合规守卫仅拦 MCP 路径且早期未调用 approval_gate",
+      "impact": "git-vault compliance_guard 已前置调用 approval_gate.py + checker --strict，裸 git 靠 cc-safety-net 与 .githooks 兜底",
+      "status": "mitigated"
+    },
+    {
+      "id": 5,
+      "title": "技能中央库 Windows 符号链接权限受限",
+      "impact": "改用复制安装并通过 package_skill.py 生成可分发 tar.gz",
+      "status": "mitigated"
+    },
+    {
+      "id": 6,
+      "title": "中央库重名条目导致部署不确定",
+      "impact": "按 rank 先到先得，须保持技能命名唯一",
+      "status": "open"
+    },
+    {
+      "id": 7,
+      "title": "状态库同构重复（双份 accounts）",
+      "impact": "需人工核对避免凭据状态漂移",
+      "status": "open"
+    },
+    {
+      "id": 8,
+      "title": "代理端口与实际 egress 错配",
+      "impact": "本仓移除仓级固定代理改按环境路由",
+      "status": "mitigated"
+    },
+    {
+      "id": 9,
+      "title": "明文凭据散落在配置与运行时文件",
+      "impact": "移出至 _quarantine/；check_governance SECRETS 与 scan_evidence 持续扫描",
+      "status": "mitigated"
+    },
+    {
+      "id": 10,
+      "title": "空壳目录、孤儿文件与 .bak 堆积",
+      "impact": "checker STRUCTURE 与 ORPHAN 巡检拦截",
+      "status": "mitigated"
+    },
+    {
+      "id": 11,
+      "title": "技能 rank 500 (~/.agents/skills) 目录缺失",
+      "impact": "用户级共享目录缺位，以 rank 400 / 200 承载",
+      "status": "open"
+    },
+    {
+      "id": 12,
+      "title": "Windows CRLF 与 Linux LF 换行导致 payload 哈希漂移",
+      "impact": "build_skill_payload 与 checker 对非二进制文件统一做 LF 归一化校验",
+      "status": "mitigated"
+    },
+    {
+      "id": 13,
+      "title": "凭据与 >50 MB 大文件进入工作区",
+      "impact": "checker LARGE_FILES 与合规守卫双拦截，统一外置至 _quarantine/",
+      "status": "mitigated"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "bootstrap",
+      "title": "场景 1：新工作区冷启动建制",
+      "toc_label": "场景 1：新工作区冷启动建制",
+      "trigger": "触发：/governance-init 或 bootstrap_workspace.py",
+      "meta": "门禁：verify_governance.py",
+      "step_title": "执行链路与状态核验",
+      "step_toc": "执行链路与状态核验",
+      "body": "当把一个全新仓库纳入治理时，运行 bootstrap_workspace.py --target <dir> --apply。脚本自动收集 AGENTS.md 与 rules 引用闭包、探测 git-vault 状态写入 .agents/git-mode.json、生成占位 PROJECT_ENV.md，并只复制 approvals/README.md 而非源仓收据。随后运行 verify_governance.py --require-external 核验本地钩子与外部边界，且如实传播目标 checker 退出码。"
+    },
+    {
+      "id": "dev",
+      "title": "场景 2：软件开发与高风险变更提交",
+      "toc_label": "场景 2：软件开发与高风险提交",
+      "trigger": "触发：task-modes §DEVELOPMENT",
+      "meta": "规则：01–04, 05, 14 + Hooks",
+      "step_title": "运行时 Hooks 防护与双门禁落盘",
+      "step_toc": "运行时 Hooks 与双门禁落盘",
+      "body": "编码与调试期间，.agents/hooks/ 运行时 Hooks 实时拦截危险删除/敏感路径读取，追踪测试削弱并要求改代码后补跑验证才能结束回合；提交时若命中删文件 >=2、依赖或受保护路径，approval_gate.py 与 git-vault 网关双端同源校验 .agents/approvals/ 审批收据（禁止 AI 自签），确保本地 Hook 与远程网关零旁路。"
+    },
+    {
+      "id": "coop",
+      "title": "场景 3：双 Agent 协同与长会话交接",
+      "toc_label": "场景 3：双 Agent 协同与长会话交接",
+      "trigger": "触发：#mc / #tdd / #fix / #co",
+      "meta": "规则：07, 08, 15",
+      "step_title": "写锁流转与 70% 水位熔断",
+      "step_toc": "写锁流转与 70% 水位熔断",
+      "requires_rule": "15-dual-agent-coop.md",
+      "body": "在支持 Agent HUD 的双窗口环境下，编码窗口与盲审窗口通过令牌环写锁互斥编辑源码；同一报错连续两次未修通时，立即冻结转入 #fix 盲测诊断，只发最小复现命令与 3–5 行原始报错。当会话上下文水位接近 70% 时，先原子提交，再将现场写入规则 07 进度账本并开启新会话。"
+    },
+    {
+      "id": "nondev",
+      "title": "场景 4：非开发任务（文档、调研与创意写作）",
+      "toc_label": "场景 4：非开发任务（文档/调研/创意）",
+      "trigger": "触发：task-modes §DOCUMENTS / RESEARCH / CREATIVE",
+      "meta": "原则：按需加载，零过度建制",
+      "step_title": "跳过代码门禁的轻量闭环",
+      "step_toc": "跳过代码门禁的轻量闭环",
+      "body": "对于一次性调研报告、公文写作或创意撰写，Agent 按 AGENTS.md §2 路由至对应的 task-modes 分支，不强制读取软件工程规则 01–04，也不强行初始化完整目录建制，仅按 §3 通用执行闭环完成事实核验与交付。"
+    },
+    {
+      "id": "quarantine",
+      "title": "场景 5：大文件与明文凭据隔离排障",
+      "toc_label": "场景 5：大文件与明文凭据隔离排障",
+      "trigger": "触发：SECRETS / LARGE_FILES 或 scan_evidence",
+      "meta": "位置：_quarantine/",
+      "step_title": "移出仓库根与隔离保留",
+      "step_toc": "移出仓库根与隔离保留",
+      "body": "当仓库内残留超过 50 MB 文件或明文凭据特征时，check_governance.py 与合规守卫双双阻断提交。标准做法是保留相对路径形状将其移至仓库同级外部隔离区 _quarantine/，确保 git 索引与工作树均不触及敏感资产。"
+    },
+    {
+      "id": "export",
+      "title": "场景 6：架构迭代、白皮书同步与公开导出",
+      "toc_label": "场景 6：架构迭代与公开模板同步",
+      "trigger": "触发：push main / tag v*",
+      "meta": "脚本：build_skill_payload + export_public + build_whitepaper",
+      "step_title": "Payload 防漂移与白皮书 SSOT 发布",
+      "step_toc": "Payload 与白皮书 SSOT 发布",
+      "body": "修改规则、Hooks 或脚本后，先运行 build_skill_payload.py 刷新 assets/MANIFEST.sha256（LF 归一化），经 check_governance.py --strict（含 WHITEPAPER_DRIFT 防漂移校验）后推送 main；GitHub Actions 自动验证干净克隆全量门禁，并由 export_public.py 脱敏导出后基于 dist/ 源码实时重建本文档发布至公开模板仓 Pages。"
+    }
+  ]
+}
