@@ -21,7 +21,7 @@
 - 检查：`curl -s http://127.0.0.1:8765/api/status`
 - 期望：200 JSON（或由 `git-vault` MCP 在提交时通过 `daemon.vbs` 按需拉起）
 - 修复：启动 `<path>/...` 的 server；仓库需登记在 git-vault 工具仓的 config 目录（managed_repos.json，不在本仓）
-- 生命周期与休眠：支持按需拉起与 10 分钟空闲自动退出（`GIT_VAULT_IDLE_EXIT_SEC`，默认 `600`，设为 `0` 禁用）；`8765` 休眠时，在启用 `.agents/git-mode.json`（`mode: "vault"`）的仓库中单独运行 `check_governance.py --strict` 会提示 `[WARN] GIT_MODE: vault 离线`，经 `git-vault` MCP 提交时会自动唤醒。
+- 生命周期与休眠：支持按需拉起与 10 分钟空闲自动退出（`GIT_VAULT_IDLE_EXIT_SEC`，默认 `600`，设为 `0` 禁用）；`8765` 休眠时，在启用 `.agents/git-mode.json`（`mode: "vault"`）的仓库中单独运行 `check_governance.py --strict` 会报 `[WARN] GIT_MODE: vault 离线` 致严格退出码为 1（CI 环境设 `CI=true` 或本地传 `--allow-env-offline` 可仅作 `[ENV]` 提示豁免），经 `git-vault` MCP 提交时会自动唤醒。
 - verify 显示：`git-vault 网关不可达`
 
 ## 4. DPAPI 凭据
@@ -40,7 +40,7 @@
 ## 6. 验证入口
 
 ```bash
-.agents/scripts/verify_governance.py --target . --require-external --print-remedies
+python .agents/scripts/verify_governance.py --target . --require-external --print-remedies
 ```
 
 退出码非 0 表示必需项缺失；`--print-remedies` 会针对每个 WARN/FAIL 打印对应修复入口。

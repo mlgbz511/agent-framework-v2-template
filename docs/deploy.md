@@ -9,7 +9,7 @@
 | Python 3 | 是 | bootstrap 无法运行 |
 | git | 是 | 无法设置 hooksPath |
 | cc-safety-net 用户策略 | 建议 | 裸 `git commit/push` 不被拦（verify 报 WARN） |
-| git-vault 网关 | 建议 | 提交通道不可用（verify 报 WARN） |
+| git-vault 网关 | 默认必需 | 未安装或离线时默认阻断（除非用 `--git-mode local --reason` 显式备案） |
 | DPAPI 凭据 | 建议 | 认证需手工处理 |
 
 网络域名拦截须依赖代理或沙箱层实施，不以文档代替网络隔离；需要策略参考时用 `docs/network-policy-template.md`（非强制模板）。
@@ -17,10 +17,12 @@
 ## 覆盖式部署（保留目标仓业务文件）
 
 ```bash
-git clone https://github.com/mlgbz511/agent-framework-v2.git .gov-src
+git clone https://github.com/mlgbz511/agent-framework-v2-template.git .gov-src
 python .gov-src/scripts/bootstrap_workspace.py --target <目标目录>            # dry-run
 python .gov-src/scripts/bootstrap_workspace.py --target <目标目录> --apply
-.agents/scripts/verify_governance.py --target <目标目录>
+# 若本机未装 git-vault，需显式备案（30 天有效）：
+python .gov-src/scripts/bootstrap_workspace.py --target <目标目录> --apply --git-mode local --reason "无 git-vault 环境"
+python .agents/scripts/verify_governance.py --target <目标目录>
 ```
 
 - 已存在的同名文件默认保留；需要更新治理文件时加 `--force`。
@@ -45,8 +47,8 @@ python bootstrap_workspace.py --target <目标目录> --clean            # dry-r
 python bootstrap_workspace.py --target <目标目录> --clean --apply
 ```
 
-- 会先备份到 `.agents.bak-<时间戳>/`，再移除 `AGENTS.md`、`.agents/`、`.githooks/`；业务文件不动。
-- 备份目录不自动删除，确认无误后手工清理。
+- 默认备份到父目录 `../.gov-backups/<目标目录名>-<时间戳>/`（传入 `--backup-in-repo` 时才放仓内 `.agents.bak-<时间戳>/`），随后移除 `AGENTS.md`、`.agents/`、`.githooks/`；业务文件不动。
+- 备份目录不自动删除，确认无误后手工清理（或用 `--purge-backups DAYS --apply`）。
 
 ## 引用闭包
 
@@ -62,7 +64,7 @@ bootstrap 从 `AGENTS.md` 与 `rules/*.md` 提取反引号路径，按四类处�
 ## 回滚
 
 1. 覆盖式：`git checkout -- AGENTS.md .agents .githooks`。
-2. 清装式：把 `.agents.bak-<时间戳>/` 里的目录移回原位。
+2. 清装式：把 `../.gov-backups/<目标目录名>-<时间戳>/`（或 `.agents.bak-<时间戳>/`）里的目录移回原位。
 3. 两者的治理文件变更都可用 `git revert` 回退。
 
 ## 验证清单
@@ -82,7 +84,7 @@ git add -A && sh .githooks/pre-commit; echo exit=$?      # 期望 1（探针改�
 | 场景 | 命令 | 结果 |
 |---|---|---|
 | vault 在线 | `init`（默认 auto） | `mode=vault` |
-| 未安装，选择安装 | `/init-gitvault` 后重跑 `init` | `mode=vault` |
+| 未安装，选择安装 | `外部 git-vault 安装流程` 后重跑 `init` | `mode=vault` |
 | 未安装，拒绝安装 | `init --git-mode local --reason "<原因>"` | `mode=registered-exception` + 收据，30 天有效 |
 
 规则：vault 在线时禁止 `--git-mode local`（防绕过门禁）；备案过期或收据缺失由 checker `GIT_MODE` 拦截。详见规则 14 §1.1。

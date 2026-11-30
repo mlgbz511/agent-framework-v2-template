@@ -52,7 +52,14 @@ def check_governance():
     p = subprocess.run([sys.executable, os.path.join(ROOT, ".agents", "scripts", "check_governance.py"), "--strict"],
                        cwd=ROOT, env=env, capture_output=True, timeout=120)
     out = (p.stdout + p.stderr).decode("utf-8", "replace").strip()
-    return ("PASS" if p.returncode == 0 else "FAIL"), out[-1500:]
+    if p.returncode == 0:
+        return "PASS", out[-1500:]
+    # 区分「外部 vault 离线导致的 ENV_BLOCKED」与真实代码/治理回退
+    lines = [ln.strip() for ln in out.splitlines() if ln.strip().startswith("[")]
+    if lines and all(ln.startswith(("[WAIVED]", "[ENV]", "[WARN] GIT_MODE: vault 离线")) for ln in lines):
+        if any("GIT_MODE" in ln for ln in lines):
+            return "ENV_BLOCKED", out[-1500:]
+    return "FAIL", out[-1500:]
 
 
 def check_secrets():
@@ -147,7 +154,9 @@ def main():
     verdict = {}
     for k, v in cur.items():
         b = base.get(k, {}).get("status")
-        if b is None:
+        if v["status"] == "ENV_BLOCKED":
+            verdict[k] = "环境阻塞"
+        elif b is None:
             verdict[k] = "无基线" if not base else "新增"
         elif b == v["status"]:
             verdict[k] = "持续失败" if v["status"] == "FAIL" else "不变"

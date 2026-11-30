@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "exit_plan_mode|Read|readFile|read_file|Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|run_command|ops_bash",
+        "matcher": "exit_plan_mode|ExitPlanMode|Read|readFile|read_file|Grep|grep_search|Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|PowerShell|pwsh|run_command|ops_bash",
         "hooks": [
           {
             "type": "command",
@@ -14,7 +14,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|run_command|ops_bash",
+        "matcher": "Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|PowerShell|pwsh|run_command|ops_bash",
         "hooks": [
           {
             "type": "command",

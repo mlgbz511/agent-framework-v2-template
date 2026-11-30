@@ -19,24 +19,36 @@ FILES = [
     "AGENTS.md",
     ".agents/mcp_config.example.json",
     ".agents/approvals/README.md",
+    ".agents/templates/PROJECT_ENV.template.md",
     ".agents/templates/task_plan_template.md",
     ".agents/scripts/skill_curator.py",
     ".agents/scripts/gitingest_tool.py",
     "docs/audits/p1-eval-plan.md",
+    "docs/audits/evals/README.md",
     "docs/design/claude-design-system.md",
     "scripts/publish_diagram.py",
     "scripts/bootstrap_workspace.py",
+    "scripts/evals/scan_evidence.py",
+    "scripts/evals/report_context_budget.py",
+    "scripts/evals/run_sealed.py",
+    "scripts/evals/test_hooks.py",
     ".agents/templates/git-mode.json",
+    "regression/README.md",
+    "regression/run_all.py",
+    "regression/baseline.json",
 ]
 STUBS = {
     "docs/governance-map.md": "# 架构与断点\n\nSTATUS: PLACEHOLDER\nPROJECT_TYPE: 未指定（初始化后必须询问用户，不得默认）\n\n> 占位文件：本工作区的层结构、优先级与已知断点待填。安装后按实际项目补全。\n\n## 指令链预算\n- 每链 65536，两链合计 131072（DSH 注入预算）。\n",
     "docs/environment-todo.md": "# 执行台账\n\nSTATUS: PLACEHOLDER\n\n> 占位文件：本工作区环境与治理任务的执行状态待填；首轮事实写到 PROJECT_ENV.md。\n",
     "docs/audits/evals/status.md": "last_run: 2026-01-01\nE1: 未执行\nE2: 未执行\nE3: 未执行\nrecorded_by: template\n",
 }
-DIRS = [".agents/rules", ".githooks", "docs/audits/evals"]
+DIRS = [".agents/rules", ".githooks", "regression/cases"]
 SCRIPTS = [
     ".agents/scripts/check_governance.py",
     ".agents/scripts/approval_gate.py",
+    ".agents/scripts/receipt_validator.py",
+    ".agents/scripts/safe_delete.py",
+    ".agents/scripts/export_public.py",
     ".agents/scripts/requirements.txt",
     ".agents/scripts/verify_governance.py",
 ]
@@ -76,7 +88,6 @@ def closure():
         if rel.endswith("/") or rel in SKIP_REF or rel in OPTIONAL_REF or rel.endswith(".local.md"):
             skipped.append(rel)
         elif "<" in rel or ">" in rel:  # 文档里的模板占位（如 <项目名>）不是真实路径
-            skipped.append(rel)
             skipped.append(rel)
         elif rel in STUBS:
             stubs.append(rel)
@@ -286,7 +297,7 @@ def write_git_mode(target, mode, reason):
         rpath = os.path.join(target, receipt)
         with open(rpath, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("category: gate-change\n"
-                     "targets: git-write-path\n"
+                     "targets: .agents/git-mode.json, git-write-path\n"
                      "impact: 本工作区无 git-vault 写入口，按规则 14 §1.1 允许本机 git\n"
                      "rollback: init --git-mode vault（vault 在线时）或删除 git-mode.json\n"
                      "approver: user\n"
@@ -422,13 +433,15 @@ def main():
             print("--- verify ---")
             print((res.stdout or res.stderr).strip())
     checker = os.path.join(target, ".agents", "scripts", "check_governance.py")
+    checker_rc = 0
     if os.path.exists(checker):
         res = subprocess.run([sys.executable, "-B", checker, "--strict"], cwd=target,
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         print("--- checker (target) ---")
         print(((res.stdout or "") + (res.stderr or "")).strip()[-600:])
         print("checker exit=%d" % res.returncode)
-    return 0
+        checker_rc = res.returncode
+    return 0 if checker_rc == 0 else checker_rc
 
 
 if __name__ == "__main__":

@@ -3,12 +3,17 @@
 """治理自检（v2）：索引覆盖 / 单一权威 / 孤儿文件 / 凭据 / 死引用 / 伪 frontmatter /
 技能元数据 / 结构 / 文档声明。用法：python .agents/scripts/check_governance.py [--strict]
 退出码 0 = 无 BLOCK（--strict 时 WARN 也算失败）；1 = 存在 BLOCK。"""
-import datetime, hashlib, io, json, os, re, sys
+import datetime, hashlib, io, json, os, re, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from receipt_validator import parse_receipt_text, validate_receipt_fields  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STRICT = "--strict" in sys.argv
+ALLOW_ENV_OFFLINE = "--allow-env-offline" in sys.argv
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".tmp", ".cache"}
-BIN_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".zip", ".ico", ".woff", ".woff2")
+BIN_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".zip", ".gz", ".ico", ".woff", ".woff2")
+MAX_FILE_BYTES = 50 * 1024 * 1024
 BT = chr(96)
 issues = []
 
@@ -86,21 +91,60 @@ for rel in list(walk(".agents")) + list(walk("docs")) + list(walk("scripts")):
         continue
     add("WARN", "ORPHAN", "%s 零引用（AGENTS.md/rules/skills/governance-map/README 均未提及）" % rel)
 
-# 4. SECRETS: 递归扫描治理面全部文本文件
+# 4. SECRETS & LARGE_FILES: 覆盖全仓已跟踪/未忽略文件及暂存对象（规则 14 §6/§9 下沉）
 SECRET = re.compile(
     r"(sk-[A-Za-z0-9_\-]{16,}|ntn_[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_\-]{16,}"
-    r"|xox[bp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|BEGIN (RSA|OPENSSH|EC|PGP) PRIVATE KEY"
-    r"|access_token=[A-Za-z0-9]{16,})")
-for base in (".agents", "docs", "scripts"):
-    for p in walk(base):
-        if p.endswith(BIN_EXT) or os.path.basename(p) == "requirements.txt":
-            continue
+    r"|xox[bp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|(?i:aws_secret_access_key\s*[:=]\s*[A-Za-z0-9/+=]{20,})"
+    r"|BEGIN (RSA|OPENSSH|EC|PGP) PRIVATE KEY|access_token=[A-Za-z0-9]{16,})")
+
+def _collect_repo_files():
+    if os.path.isdir(os.path.join(ROOT, ".git")):
+        rels = set()
+        for cmd in (
+            ["git", "ls-files"],
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+        ):
+            res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if res.returncode == 0:
+                for ln in res.stdout.splitlines():
+                    ln = ln.strip().replace("\\", "/")
+                    if ln and not ln.startswith(".tmp/"):
+                        rels.add(ln)
+        if rels:
+            return sorted(rels)
+    return [p for p in walk("") if not p.startswith(".tmp/")]
+
+for p in _collect_repo_files():
+    if p.startswith("regression/results/"):
+        continue
+    full_p = os.path.join(ROOT, p)
+    try:
+        if os.path.isfile(full_p):
+            sz = os.path.getsize(full_p)
+            if sz > MAX_FILE_BYTES:
+                add("BLOCK", "LARGE_FILES", "%s 大小 %d 字节超过 50MB 上限（规则 14 §6）" % (p, sz))
+        elif os.path.isdir(os.path.join(ROOT, ".git")):
+            sres = subprocess.run(["git", "cat-file", "-s", f":{p}"], cwd=ROOT, capture_output=True, text=True)
+            if sres.returncode == 0 and int(sres.stdout.strip() or 0) > MAX_FILE_BYTES:
+                add("BLOCK", "LARGE_FILES", "%s 暂存对象超过 50MB 上限（规则 14 §6）" % p)
+    except (OSError, ValueError):
+        pass
+
+    if p.endswith(BIN_EXT) or os.path.basename(p) == "requirements.txt":
+        continue
+    text = None
+    if os.path.isfile(full_p):
         try:
             text = read(p)
         except OSError:
-            continue
-        if SECRET.search(text):
-            add("BLOCK", "SECRETS", "%s 含疑似明文凭据" % p)
+            text = None
+    elif os.path.isdir(os.path.join(ROOT, ".git")):
+        cres = subprocess.run(["git", "show", f":{p}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if cres.returncode == 0:
+            text = cres.stdout
+    if text and SECRET.search(text):
+        add("BLOCK", "SECRETS", "%s 含疑似明文凭据" % p)
 if os.path.exists(os.path.join(ROOT, ".agents/mcp_config.json")):
     add("BLOCK", "SECRETS", ".agents/mcp_config.json 不应存在于工作区（真实配置应在隔离区）")
 
@@ -463,11 +507,20 @@ if os.path.exists(GM_PATH):
     if gmode == "registered-exception":
         if _vault_online():
             add("BLOCK", "GIT_MODE", "vault 在线却处于 registered-exception：执行 init --git-mode vault")
-        rec = gm.get("receipt") or ""
+        rec = (gm.get("receipt") or "").strip().replace("\\", "/")
         if not rec or not os.path.exists(os.path.join(ROOT, rec)):
             add("BLOCK", "GIT_MODE", "备案缺收据：%s" % (rec or "(空)"))
-        expires = gm.get("expires_at") or ""
-        if expires:
+        else:
+            rf = parse_receipt_text(read(rec))
+            rok, rmsg = validate_receipt_fields(rf, expected_category="gate-change", require_expires=True)
+            if not rok:
+                add("BLOCK", "GIT_MODE", "备案收据不合规（%s）：%s" % (rec, rmsg))
+            elif "git-write-path" not in rf.get("targets", "") and ".agents/git-mode.json" not in rf.get("targets", ""):
+                add("BLOCK", "GIT_MODE", "备案收据 targets 须包含 git-write-path 或 .agents/git-mode.json：%s" % rec)
+        expires = (gm.get("expires_at") or "").strip()
+        if not expires:
+            add("BLOCK", "GIT_MODE", "备案缺少 expires_at 期限字段")
+        else:
             try:
                 if datetime.date.today() > datetime.datetime.strptime(expires, "%Y-%m-%d").date():
                     add("BLOCK", "GIT_MODE", "备案已过期（%s）：复核或安装 vault" % expires)
@@ -475,19 +528,30 @@ if os.path.exists(GM_PATH):
                 add("BLOCK", "GIT_MODE", "备案 expires_at 非法：%s" % expires)
     elif gmode == "vault":
         if not _vault_online():
-            add("WARN", "GIT_MODE", "vault 离线：提交将失败；或按规则 14 §1.1 备案")
+            is_ci = os.environ.get("CI", "").strip().lower() in ("1", "true", "yes") or os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+            if is_ci or ALLOW_ENV_OFFLINE:
+                add("ENV", "GIT_MODE", "CI/脱机环境跳过 vault 在线探测（mode=vault）")
+            else:
+                add("WARN", "GIT_MODE", "vault 离线：提交将失败；或按规则 14 §1.1 备案")
     elif gmode == "vault-missing":
         add("WARN", "GIT_MODE", "未安装 vault：运行 /init-gitvault，或按规则 14 §1.1 备案")
     elif gmode:
         add("WARN", "GIT_MODE", "未知 mode=%s" % gmode)
 
-# 13. HOOK_PARITY: 网关提交路径必须调用仓内 checker
+# 13. HOOK_PARITY: 网关与本机 pre-commit 必须同时调用 checker 与 approval_gate（剥离注释校验）
+def _strip_comments(text):
+    return "\n".join(ln for ln in (text or "").splitlines() if not ln.lstrip().startswith("#"))
+
 ENGINE = os.environ.get("GIT_VAULT_ENGINE", "<path>/...")
 for hp in (".githooks/pre-commit", ".githooks/commit-msg"):
     if not os.path.exists(os.path.join(ROOT, hp)):
         add("BLOCK", "HOOK_PARITY", "%s 缺失（提交门禁不完整）" % hp)
-if os.path.exists(os.path.join(ROOT, ".githooks/pre-commit")) and "approval_gate.py" not in read(".githooks/pre-commit"):
-    add("BLOCK", "HOOK_PARITY", "pre-commit 未调用 approval_gate.py（审批收据门禁缺失）")
+if os.path.exists(os.path.join(ROOT, ".githooks/pre-commit")):
+    pc_code = _strip_comments(read(".githooks/pre-commit"))
+    if "approval_gate.py" not in pc_code:
+        add("BLOCK", "HOOK_PARITY", "pre-commit 未调用 approval_gate.py（审批收据门禁缺失）")
+    if "check_governance.py" not in pc_code:
+        add("BLOCK", "HOOK_PARITY", "pre-commit 未调用 check_governance.py（治理自检缺失）")
 if not os.path.exists(ENGINE):
     pass  # git-vault 未安装时静默跳过；由 verify --require-external 报告
 else:
@@ -496,9 +560,11 @@ else:
     for gf in gate_files:
         if os.path.exists(gf):
             with io.open(gf, "r", encoding="utf-8", errors="replace") as _f:
-                gate_text += _f.read()
+                gate_text += _strip_comments(_f.read()) + "\n"
     if "check_governance.py" not in gate_text:
         add("BLOCK", "HOOK_PARITY", "git-vault 提交路径未调用仓内 checker（双门禁不一致）")
+    if "approval_gate.py" not in gate_text:
+        add("BLOCK", "HOOK_PARITY", "git-vault 提交路径未调用仓内 approval_gate.py（双门禁不对称）")
 
 # 15. SKILL_PAYLOAD: 技能自带 payload 必须与仓内文件一致（防漂移）
 PAYLOAD_DIR = os.path.join(ROOT, ".agents/skills/governance-init/assets")
@@ -528,7 +594,7 @@ if os.path.isdir(PAYLOAD_DIR):
             add("BLOCK", "SKILL_PAYLOAD", "技能 payload 与仓内不一致 %d 个：%s（重跑 build_skill_payload）"
                 % (len(drift), drift[:3]))
 
-blocks = [m for lv, m in issues if lv == "BLOCK" or STRICT]
+blocks = [m for lv, m in issues if lv == "BLOCK" or (STRICT and lv == "WARN")]
 for lv, m in issues:
     print("[%s] %s" % (lv, m))
 if blocks:

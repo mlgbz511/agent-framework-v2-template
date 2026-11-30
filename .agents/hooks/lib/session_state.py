@@ -6,11 +6,25 @@ import json
 import os
 import re
 import tempfile
+import threading
 import time
+import uuid
 
 MAX_EVENT_LINES = 120
 LOCK_STALE_SEC = 5.0
-LOCK_WAIT_SEC = 1.0
+LOCK_WAIT_SEC = 2.5
+_THREAD_LOCKS_GUARD = threading.Lock()
+_THREAD_LOCKS = {}
+
+
+def _get_thread_lock(lock_file):
+    key = os.path.normcase(os.path.abspath(lock_file))
+    with _THREAD_LOCKS_GUARD:
+        lk = _THREAD_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _THREAD_LOCKS[key] = lk
+        return lk
 
 
 def resolve_state_dir(env=None):
@@ -102,50 +116,87 @@ def write_file_atomic(target_path, content):
         raise
 
 
+def _read_lock_nonce(lock_file):
+    try:
+        with open(lock_file, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict):
+            return data.get("nonce")
+    except Exception:
+        pass
+    return None
+
+
 @contextlib.contextmanager
 def with_session_lock(state_dir, conv_id, wait_sec=LOCK_WAIT_SEC):
     lock_file = _lock_path(state_dir, conv_id)
     os.makedirs(os.path.dirname(lock_file), exist_ok=True)
+    tlock = _get_thread_lock(lock_file)
+    t_acquired = tlock.acquire(timeout=wait_sec)
+    if not t_acquired:
+        yield False
+        return
     deadline = time.monotonic() + wait_sec
     acquired = False
-    while time.monotonic() < deadline:
-        try:
-            fd = os.open(lock_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode("ascii"))
-            os.close(fd)
-            acquired = True
-            break
-        except FileExistsError:
-            try:
-                if time.time() - os.path.getmtime(lock_file) > LOCK_STALE_SEC:
-                    os.remove(lock_file)
-                    continue
-            except Exception:
-                pass
-            time.sleep(0.01)
-        except Exception:
-            break
+    nonce = uuid.uuid4().hex
+    meta = json.dumps({"pid": os.getpid(), "nonce": nonce}, separators=(",", ":")).encode("ascii")
     try:
-        yield acquired
-    finally:
-        if acquired:
+        while time.monotonic() < deadline:
             try:
-                os.remove(lock_file)
+                fd = os.open(lock_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                try:
+                    os.write(fd, meta)
+                finally:
+                    os.close(fd)
+                acquired = True
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(lock_file) > LOCK_STALE_SEC:
+                        old_nonce = _read_lock_nonce(lock_file)
+                        if _read_lock_nonce(lock_file) == old_nonce:
+                            os.remove(lock_file)
+                        continue
+                except Exception:
+                    pass
+                time.sleep(0.01)
+            except PermissionError:
+                # Windows delete-pending / sharing violation during concurrent unlink
+                time.sleep(0.01)
             except Exception:
-                pass
+                break
+        try:
+            yield acquired
+        finally:
+            if acquired:
+                try:
+                    if _read_lock_nonce(lock_file) == nonce:
+                        os.remove(lock_file)
+                except Exception:
+                    pass
+    finally:
+        tlock.release()
 
 
 def create_default_state():
     return {
         "version": 1,
+        "event_seq": 0,
+        "last_code_edit_seq": -1,
+        "last_pass_test_seq": -1,
+        "last_code_edit_step": -1,
+        "last_pass_test_step": -1,
         "plan_write_denied": False,
         "plan_approved": False,
         "fail_streak": 0,
         "last_fail_sig": "",
         "last_stop_outcome": None,
         "last_stop_event_count": 0,
+        "stall_brake_until_seq": -1,
+        "governance_block_streak": 0,
         "test_weakened_pending": False,
         "test_weakened_reason": "",
+        "test_baselines": {},
     }
 
 
@@ -201,7 +252,24 @@ def append_events(state_dir, conv_id, events):
         return
     try:
         existing = read_events(state_dir, conv_id)
-        merged = (existing + list(events))[-MAX_EVENT_LINES:]
+        combined = existing + list(events)
+        if len(combined) > MAX_EVENT_LINES:
+            # 截断时同时钉住最新 code_edit 与最新通过的 test_command，防互相挤出窗口
+            last_edit_idx = next(
+                (i for i in range(len(combined) - 1, -1, -1) if combined[i].get("kind") == "code_edit"),
+                None,
+            )
+            last_pass_idx = next(
+                (i for i in range(len(combined) - 1, -1, -1) if combined[i].get("kind") == "test_command" and combined[i].get("passed")),
+                None,
+            )
+            pinned = {i for i in (last_edit_idx, last_pass_idx) if i is not None}
+            slots = MAX_EVENT_LINES - len(pinned)
+            recent = [i for i in range(len(combined) - 1, -1, -1) if i not in pinned][:slots]
+            keep_indices = sorted(pinned | set(recent))
+            merged = [combined[i] for i in keep_indices]
+        else:
+            merged = combined
         lines = "\n".join(json.dumps(e, ensure_ascii=False) for e in merged) + "\n"
         write_file_atomic(_events_path(state_dir, conv_id), lines)
     except Exception:

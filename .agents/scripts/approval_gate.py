@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Pre-commit approval gate: high-risk staged changes require a receipt."""
 import os
-import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from receipt_validator import parse_receipt_text, validate_receipt_fields  # noqa: E402
 
 PROTECTED = ("AGENTS.md", ".agents/rules/", ".agents/scripts/check_governance.py",
              ".agents/scripts/approval_gate.py", ".githooks/")
@@ -11,8 +13,6 @@ DEPENDENCY = (".agents/scripts/requirements.txt", "package.json", "package-lock.
               "pnpm-lock.yaml", "pyproject.toml", "poetry.lock")
 GATE = (".githooks/", ".agents/scripts/check_governance.py", ".agents/scripts/approval_gate.py")
 RECEIPT_DIR = ".agents/approvals/"
-CATEGORIES = ("deletion", "protected-change", "dependency", "gate-change", "eval-waiver")
-REQUIRED_FIELDS = ("category", "targets", "impact", "rollback", "approver", "date")
 
 
 def git(*args):
@@ -25,7 +25,7 @@ def have_head():
 
 
 def staged_entries():
-    res = git("diff", "--cached", "--name-status", "-M")
+    res = git("diff", "--cached", "--name-status", "-M", "-C")
     if res.returncode != 0:
         return None
     entries = []
@@ -36,32 +36,37 @@ def staged_entries():
     return entries
 
 
+def read_staged_text(path):
+    res = git("show", f":{path}")
+    if res.returncode != 0:
+        return None
+    return res.stdout
+
+
 def under(path, prefixes):
     return any(path == p or path.startswith(p) for p in prefixes)
 
 
 def parse_receipts(staged):
-    receipts = {}
-    for status, path, _ in staged:
-        if not path.startswith(RECEIPT_DIR) or not path.endswith(".md"):
+    parsed = []
+    for status, path, new_path in staged:
+        if status.startswith("D"):
             continue
-        if not os.path.exists(path):
+        target = new_path if status.startswith(("R", "C")) and new_path else path
+        if not target.startswith(RECEIPT_DIR) or not target.endswith(".md"):
             continue
-        fields = {}
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                m = re.match(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", line)
-                if m:
-                    fields[m.group(1)] = m.group(2)
-        missing = [f for f in REQUIRED_FIELDS if not fields.get(f)]
-        if missing:
-            print("approval_gate: %s 缺字段 %s" % (path, ",".join(missing)))
+        if os.path.basename(target).lower() == "readme.md":
             continue
-        if fields["category"] not in CATEGORIES:
-            print("approval_gate: %s 的 category 非法：%s" % (path, fields["category"]))
+        text = read_staged_text(target)
+        if text is None:
             continue
-        receipts.setdefault(fields["category"], []).append(path)
-    return receipts
+        fields = parse_receipt_text(text)
+        cat = str(fields.get("category") or "").strip()
+        if not cat:
+            print("approval_gate: %s 缺 category 字段" % target)
+            continue
+        parsed.append((target, fields))
+    return parsed
 
 
 def main() -> int:
@@ -76,32 +81,64 @@ def main() -> int:
         return 0
 
     required = {}
-    deleted = [path for status, path, _ in staged if status.startswith("D")]
-    for path in deleted:
-        if under(path, PROTECTED):
-            required.setdefault("deletion", []).append(path)
+    deleted = []
+    for status, path, new_path in staged:
+        code = status[0]
+        if code == "D":
+            deleted.append(path)
+            if under(path, PROTECTED):
+                required.setdefault("deletion", []).append(path)
+        elif code == "R":
+            deleted.append(path)
+            if under(path, PROTECTED):
+                required.setdefault("deletion", []).append(path)
+            for p in (path, new_path):
+                if not p:
+                    continue
+                if under(p, PROTECTED):
+                    required.setdefault("protected-change", []).append(p)
+                if under(p, DEPENDENCY):
+                    required.setdefault("dependency", []).append(p)
+                if under(p, GATE):
+                    required.setdefault("gate-change", []).append(p)
+        elif code in ("A", "M", "C", "T", "U"):
+            target = new_path if code == "C" and new_path else path
+            if under(target, PROTECTED):
+                required.setdefault("protected-change", []).append(target)
+            if under(target, DEPENDENCY):
+                required.setdefault("dependency", []).append(target)
+            if under(target, GATE):
+                required.setdefault("gate-change", []).append(target)
+
     if len(deleted) >= 2:
         required.setdefault("deletion", []).extend(deleted)
-    for status, path, _ in staged:
-        if status.startswith(("A", "D")) or not os.path.exists(path):
-            continue
-        if under(path, PROTECTED):
-            required.setdefault("protected-change", []).append(path)
-        if under(path, DEPENDENCY):
-            required.setdefault("dependency", []).append(path)
-        if under(path, GATE):
-            required.setdefault("gate-change", []).append(path)
 
     if not required:
         return 0
 
-    receipts = parse_receipts(staged)
-    missing = [cat for cat in required if cat not in receipts]
+    staged_receipts = parse_receipts(staged)
+    missing = []
+    for cat, targets in required.items():
+        uniq_targets = sorted(set(targets))
+        matched = False
+        reasons = []
+        for rpath, fields in staged_receipts:
+            if str(fields.get("category") or "").strip() != cat:
+                continue
+            ok, msg = validate_receipt_fields(fields, expected_category=cat, required_targets=uniq_targets)
+            if ok:
+                matched = True
+                break
+            reasons.append(f"{rpath}: {msg}")
+        if not matched:
+            detail = "; ".join(reasons) if reasons else "未暂存同类别有效收据"
+            missing.append((cat, uniq_targets, detail))
+
     if not missing:
         return 0
-    print("approval_gate: 本次提交命中高风险类别，缺少同次提交的审批收据：")
-    for cat in missing:
-        print("  - %s: %s" % (cat, ", ".join(sorted(set(required[cat]))[:6])))
+    print("approval_gate: 本次提交命中高风险类别，缺少有效审批收据：")
+    for cat, uniq_targets, detail in missing:
+        print("  - %s: %s (%s)" % (cat, ", ".join(uniq_targets[:6]), detail))
     print("请按 .agents/approvals/README.md 写收据并一并暂存；收据只证明批准存在。")
     return 1
 

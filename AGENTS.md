@@ -69,7 +69,7 @@
 - 决策卡片、审批与交付模板：`.agents/rules/05-pm-interaction-templates.md`（读当：需要用户拍板/高风险操作/正式交付）
 - 进度持久化、会话交接与记忆写入：`.agents/rules/07-memory-bank-protocol.md`（读当：阶段交接/写进度账本/记忆入库）
 - 多 Agent 调度与熔断：`.agents/rules/08-orchestration-and-multi-agent-guard.md`（读当：派子代理/多 Agent 并行/重试与熔断判断）
-- UI 设计系统与界面验收：`.agents/rules/09-ui-design-standard.md`（读当：做界面/改布局/界面验收；样式任务先读 claude-design 技能）
+- UI 设计系统与界面验收：`.agents/rules/09-ui-design-standard.md`（读当：做界面/改布局/界面验收）
 - 外部参考项目、架构图与复盘：`.agents/rules/10-design-and-reference-tools.md`（读当：查参考项目/画架构图/复盘）
 - 项目环境文档生命周期：`.agents/rules/12-project-environment-policy.md`（读当：增改 PROJECT_ENV 或环境事实）
 - 技能发现、评估与生命周期：`.agents/rules/13-skill-lifecycle-and-adaptation.md`（读当：发现能力缺口/检索安装技能）

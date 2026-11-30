@@ -6,19 +6,24 @@ protected paths or >=2 tracked files) a valid deletion receipt under .agents/app
 """
 import argparse
 import os
-import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from receipt_validator import parse_receipt_text, validate_receipt_fields  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PROTECTED = ("AGENTS.md", ".agents/rules/", ".agents/scripts/check_governance.py",
              ".agents/scripts/approval_gate.py", ".githooks/")
-REQUIRED_FIELDS = ("category", "targets", "impact", "rollback", "approver", "date")
 
 
 def norm_rel(path):
     abs_p = os.path.abspath(os.path.join(ROOT, path)) if not os.path.isabs(path) else os.path.abspath(path)
-    if os.path.commonpath([ROOT, abs_p]) != ROOT:
+    try:
+        common = os.path.commonpath([ROOT, abs_p])
+    except ValueError:
+        raise ValueError(f"拒绝工作区外路径（跨驱动器）: {path}")
+    if common != ROOT:
         raise ValueError(f"拒绝工作区外路径: {path}")
     rel = os.path.relpath(abs_p, ROOT).replace(os.sep, "/")
     if rel == ".git" or rel.startswith(".git/"):
@@ -40,24 +45,9 @@ def validate_receipt(receipt_rel, required_targets):
     path = os.path.join(ROOT, receipt_rel)
     if not os.path.exists(path):
         return False, f"收据文件不存在: {receipt_rel}"
-    fields = {}
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
-        for line in fh:
-            m = re.match(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", line)
-            if m:
-                fields[m.group(1)] = m.group(2)
-    miss = [k for k in REQUIRED_FIELDS if not fields.get(k)]
-    if miss:
-        return False, f"收据缺少字段: {','.join(miss)}"
-    if fields.get("category") != "deletion":
-        return False, f"收据 category 必须为 deletion，当前: {fields.get('category')}"
-    if fields.get("approver", "").lower() in ("agent", "ai", "self", ""):
-        return False, "收据 approver 必须为人类用户或工单号"
-    targets_text = fields.get("targets", "").replace("\\", "/")
-    uncovered = [r for r in required_targets if r not in targets_text and os.path.basename(r) not in targets_text]
-    if uncovered:
-        return False, f"收据 targets 未覆盖待删文件: {','.join(uncovered)}"
-    return True, "ok"
+        fields = parse_receipt_text(fh.read())
+    return validate_receipt_fields(fields, expected_category="deletion", required_targets=required_targets)
 
 
 def main():

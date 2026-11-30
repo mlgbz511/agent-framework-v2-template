@@ -23,6 +23,7 @@ ALLOW_FILES = [
     ".agents/templates/git-mode.json",
     ".agents/scripts/check_governance.py",
     ".agents/scripts/approval_gate.py",
+    ".agents/scripts/receipt_validator.py",
     ".agents/scripts/verify_governance.py",
     ".agents/scripts/export_public.py",
     ".agents/scripts/safe_delete.py",
@@ -75,6 +76,8 @@ TEMPLATE_EXCLUDE = frozenset([
     "docs/design/claude-design-system.md",
     "docs/multi-agent-routing-notes.md",
     "docs/index.html",
+    "regression/cases/R11-01.md",
+    "regression/cases/R15-01.md",
 ])
 # 公开版 AGENTS.md 需过滤的索引行（行内含任一标记即整行剔除）
 AGENTS_TEMPLATE_DROP = (
@@ -120,10 +123,42 @@ def copy_file(rel, out, transform=None):
 
 
 def filter_agents(text):
-    """公开模板版 AGENTS.md：剔除只指向宿主专属资产的索引行。"""
-    kept = [ln for ln in text.splitlines()
-            if not any(marker in ln for marker in AGENTS_TEMPLATE_DROP)]
+    """公开模板版 AGENTS.md：剔除只指向宿主专属资产的索引行，并清理未导出技能提及。"""
+    kept = []
+    for ln in text.splitlines():
+        if any(marker in ln for marker in AGENTS_TEMPLATE_DROP):
+            continue
+        ln = re.sub(r"；样式任务先读\s*claude-design\s*技能", "", ln)
+        kept.append(ln)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).rstrip("\n") + "\n"
+
+
+def filter_regression_index(text):
+    kept = [ln for ln in text.splitlines() if not re.search(r"\bR1[15]-01\b", ln)]
+    return "\n".join(kept).rstrip("\n") + "\n"
+
+
+def filter_template_vault_refs(text):
+    """公开模板未包含 init-gitvault 与 fetch_vault.py，替换为外部安装说明，避免可点击死路径。"""
+    text = text.replace("/init-gitvault", "外部 git-vault 安装流程")
+    text = text.replace("scripts/fetch_vault.py", "外部 git-vault 安装入口")
+    return text
+
+
+def filter_deploy_doc(text):
+    text = text.replace(
+        "https://github.com/mlgbz511/agent-framework-v2.git",
+        "https://github.com/mlgbz511/agent-framework-v2-template.git",
+    )
+    return filter_template_vault_refs(text)
+
+
+def scrub_text(text):
+    hits = 0
+    for pattern, repl in SCRUB:
+        text, n = pattern.subn(repl, text)
+        hits += n
+    return text, hits
 
 
 def scrub_file(dst):
@@ -132,10 +167,7 @@ def scrub_file(dst):
             text = fh.read()
     except UnicodeDecodeError:
         return 0
-    hits = 0
-    for pattern, repl in SCRUB:
-        text, n = pattern.subn(repl, text)
-        hits += n
+    text, hits = scrub_text(text)
     with open(dst, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     return hits
@@ -159,7 +191,13 @@ def main():
         if template and rel in TEMPLATE_EXCLUDE:
             excluded.append(rel)
             continue
-        transform = filter_agents if (template and rel == "AGENTS.md") else None
+        transform = None
+        if template and rel == "AGENTS.md":
+            transform = filter_agents
+        elif template and rel == "docs/deploy.md":
+            transform = filter_deploy_doc
+        elif template and rel == ".agents/skills/governance-init/SKILL.md":
+            transform = filter_template_vault_refs
         log.append(copy_file(rel, out, transform))
     for base in ALLOW_DIRS:
         src_dir = os.path.join(ROOT, base)
@@ -170,7 +208,12 @@ def main():
             if template and rel in TEMPLATE_EXCLUDE:
                 excluded.append(rel)
                 continue
-            log.append(copy_file(rel, out))
+            transform = None
+            if template and rel == "regression/cases/INDEX.md":
+                transform = filter_regression_index
+            elif template and rel == ".agents/rules/14-git-workflow.md":
+                transform = filter_template_vault_refs
+            log.append(copy_file(rel, out, transform))
     for rel, text in STUBS.items():
         dst = os.path.join(out, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -193,7 +236,7 @@ def main():
     scrubbed = 0
     for dirpath, _, names in os.walk(out):
         for name in names:
-            if name.endswith((".md", ".py", ".sh", ".json", ".gitignore")) or name in ("pre-commit", "commit-msg"):
+            if name.endswith((".md", ".py", ".sh", ".json", ".yml", ".yaml", ".toml", ".gitignore")) or name in ("pre-commit", "commit-msg"):
                 scrubbed += scrub_file(os.path.join(dirpath, name))
     with open(os.path.join(out, "VERSION"), "w", encoding="utf-8") as fh:
         fh.write(head_sha() + "\n")

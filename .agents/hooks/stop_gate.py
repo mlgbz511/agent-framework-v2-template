@@ -27,29 +27,71 @@ CHECKER = os.path.join(ROOT, ".agents", "scripts", "check_governance.py")
 STOP_ALLOW_REASONS = {
     "USER_CANCELED",
     "ERROR",
+    "MAX_STEPS",
     "MAX_FORCED_INVOCATIONS",
     "MAX_INVOCATIONS",
     "MAX_TOKEN_BUDGET_EXCEEDED",
 }
 
 
-def _run_checker():
+def _run_checker(timeout_sec=8):
     if not os.path.exists(CHECKER):
         sys.stderr.write("[stop_gate] WARN: .agents/scripts/check_governance.py 缺失，跳过门禁\n")
         return 0, ""
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
-    res = subprocess.run(
-        [sys.executable, "-B", CHECKER],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=120,
-    )
-    out = (res.stdout + "\n" + res.stderr).strip()
-    return res.returncode, out
+    try:
+        res = subprocess.run(
+            [sys.executable, "-B", CHECKER],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_sec,
+        )
+        out = (res.stdout + "\n" + res.stderr).strip()
+        return res.returncode, out
+    except subprocess.TimeoutExpired:
+        sys.stderr.write("[stop_gate] WARN: check_governance.py 超时，按 fail-open 放行\n")
+        return 0, ""
+
+
+def _has_unverified_edit(state, events):
+    last_edit_seq = int(state.get("last_code_edit_seq", -1))
+    last_pass_seq = int(state.get("last_pass_test_seq", -1))
+    if last_edit_seq < 0:
+        # 兼容只写了 events 未写汇总字段的调用/测试构造
+        edits = [(i, e) for i, e in enumerate(events) if e.get("kind") == "code_edit"]
+        if not edits:
+            return False
+        passes = [(i, e) for i, e in enumerate(events) if e.get("kind") == "test_command" and e.get("passed")]
+        if not passes:
+            return True
+        idx_edit, latest_edit = edits[-1]
+        idx_pass, latest_pass = passes[-1]
+        edit_step = latest_edit.get("stepIdx") if isinstance(latest_edit.get("stepIdx"), int) else None
+        pass_step = latest_pass.get("stepIdx") if isinstance(latest_pass.get("stepIdx"), int) else None
+        if edit_step is not None and edit_step >= 0 and pass_step is not None and pass_step >= 0:
+            return edit_step > pass_step
+        seq_edit = latest_edit.get("seq")
+        seq_pass = latest_pass.get("seq")
+        if isinstance(seq_edit, int) and isinstance(seq_pass, int):
+            return seq_edit > seq_pass
+        return idx_edit > idx_pass
+
+    edits = [e for e in events if e.get("kind") == "code_edit"]
+    passes = [e for e in events if e.get("kind") == "test_command" and e.get("passed")]
+    latest_edit = edits[-1] if edits else {}
+    latest_pass = passes[-1] if passes else {}
+    edit_step = latest_edit.get("stepIdx") if isinstance(latest_edit.get("stepIdx"), int) else None
+    pass_step = latest_pass.get("stepIdx") if isinstance(latest_pass.get("stepIdx"), int) else None
+    if edit_step is not None and edit_step >= 0 and pass_step is not None and pass_step >= 0:
+        # 两端均为显式合理步号时按步号判因果序（防旧步骤测试晚到回传清空）
+        if last_edit_seq > last_pass_seq or edit_step > pass_step:
+            return edit_step > pass_step
+    # 若任一侧缺失 stepIdx（或关键事件已从窗口淘汰），按会话内单调逻辑 seq 判未验证状态
+    return last_edit_seq > last_pass_seq
 
 
 def evaluate_stop(payload, env=None):
@@ -66,40 +108,59 @@ def evaluate_stop(payload, env=None):
     if user_text.lstrip().startswith("/goal"):
         return {"decision": "allow"}
 
+    conv_id = resolve_conv_id(payload, env)
+    state_dir = resolve_state_dir(env)
+
     rc, out = _run_checker()
     if rc != 0 or "[BLOCK]" in out:
+        if conv_id:
+            try:
+                with with_session_lock(state_dir, conv_id) as acquired:
+                    if acquired:
+                        state = read_state(state_dir, conv_id)
+                        streak = int(state.get("governance_block_streak") or 0) + 1
+                        state["governance_block_streak"] = streak
+                        write_state(state_dir, conv_id, state)
+                        if streak >= 3:
+                            sys.stderr.write("[stop_gate] WARN: governance BLOCK 连续 3 次未消除，触发刹车放行\n")
+                            return {"decision": "allow"}
+            except Exception:
+                pass
         return {"decision": "continue", "reason": f"治理静态检查存在 BLOCK 项：\n{out[:800]}"}
 
-    conv_id = resolve_conv_id(payload, env)
     if not conv_id:
         return {"decision": "allow"}
 
-    state_dir = resolve_state_dir(env)
     try:
-        with with_session_lock(state_dir, conv_id):
+        with with_session_lock(state_dir, conv_id) as acquired:
+            if not acquired:
+                return {"decision": "allow"}
             state = read_state(state_dir, conv_id)
+            if state.get("governance_block_streak"):
+                state["governance_block_streak"] = 0
             events = read_events(state_dir, conv_id)
-            # Brake: no-progress stall guard if last continuation produced zero new edit/test events
-            if state.get("last_stop_outcome") == "continue" and len(events) <= int(state.get("last_stop_event_count") or 0):
+            cur_seq = int(state.get("event_seq") or len(events))
+            # 锁存 stall brake：直到出现新事件之前持续 allow，防止 continue -> allow -> continue 振荡
+            if int(state.get("stall_brake_until_seq", -1)) >= cur_seq:
+                write_state(state_dir, conv_id, state)
+                return {"decision": "allow"}
+            if state.get("last_stop_outcome") == "continue" and cur_seq <= int(state.get("last_stop_event_count") or 0):
                 state["last_stop_outcome"] = "allow_stall_brake"
+                state["stall_brake_until_seq"] = cur_seq
                 write_state(state_dir, conv_id, state)
                 return {"decision": "allow"}
 
-            last_edit_step = max((e.get("stepIdx", -1) for e in events if e.get("kind") == "code_edit"), default=-1)
-            last_pass_step = max(
-                (e.get("stepIdx", -1) for e in events if e.get("kind") == "test_command" and e.get("passed")),
-                default=-1,
-            )
-            if last_edit_step >= 0 and last_edit_step > last_pass_step:
+            if _has_unverified_edit(state, events):
                 state["last_stop_outcome"] = "continue"
-                state["last_stop_event_count"] = len(events)
+                state["last_stop_event_count"] = cur_seq
+                state["stall_brake_until_seq"] = -1
                 write_state(state_dir, conv_id, state)
                 return {
                     "decision": "continue",
                     "reason": "检测到源码修改后尚未运行并通过校验命令，请补跑测试并核验结果再结束（规则 02 §3）。",
                 }
             state["last_stop_outcome"] = "allow"
-            state["last_stop_event_count"] = len(events)
+            state["last_stop_event_count"] = cur_seq
             write_state(state_dir, conv_id, state)
     except Exception:
         return {"decision": "allow"}

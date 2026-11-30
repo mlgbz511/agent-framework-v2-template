@@ -27,7 +27,9 @@ def run_pre_invocation(raw_input, env=None):
         return {}
 
     try:
-        with with_session_lock(state_dir, conv_id):
+        with with_session_lock(state_dir, conv_id) as acquired:
+            if not acquired:
+                return {}
             state = read_state(state_dir, conv_id)
             notices = []
             changed = False

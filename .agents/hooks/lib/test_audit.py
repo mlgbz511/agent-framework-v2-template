@@ -60,10 +60,16 @@ def user_allows_test_weakening(user_text):
     return bool(ALLOW_WEAKENING_ZH_RE.search(user_text) or ALLOW_WEAKENING_EN_RE.search(user_text))
 
 
+FULL_WRITE_TEST_DEF_RE = re.compile(
+    r"(?:\bdef\s+test_\w+|\bit\s*\(|\btest\s*\(|\bfunc\s+Test\w+|\@Test\b|\[(?:Fact|Theory|Test)\])",
+    re.MULTILINE,
+)
+
+
 def _extract_edit_chunks(tool_input):
     chunks = []
     if not isinstance(tool_input, dict):
-        return chunks
+        return chunks, False
     if "TargetContent" in tool_input or "ReplacementContent" in tool_input:
         chunks.append((str(tool_input.get("TargetContent") or ""), str(tool_input.get("ReplacementContent") or "")))
     if "Target" in tool_input or "Replacement" in tool_input:
@@ -79,15 +85,15 @@ def _extract_edit_chunks(tool_input):
         for key in ("CodeContent", "Content", "content", "text"):
             if isinstance(tool_input.get(key), str):
                 chunks.append(("", tool_input[key]))
-                break
-    return chunks
+                return chunks, True
+    return chunks, False
 
 
-def audit_tool_call(tool_input, file_path, user_text=""):
+def audit_tool_call(tool_input, file_path, user_text="", prev_assert_count=None):
     if not is_test_file_path(file_path) or user_allows_test_weakening(user_text):
         return {"weakened": False, "reasons": [], "file": file_path}
 
-    chunks = _extract_edit_chunks(tool_input)
+    chunks, is_full_overwrite = _extract_edit_chunks(tool_input)
     if not chunks:
         return {"weakened": False, "reasons": [], "file": file_path}
 
@@ -105,7 +111,13 @@ def audit_tool_call(tool_input, file_path, user_text=""):
     reasons = []
     if added_skips > 0:
         reasons.append(f"新增 {added_skips} 处 skip/ignore 标记")
-    if old_asserts > 0 and new_asserts < old_asserts:
+    if is_full_overwrite:
+        full_new = chunks[0][1]
+        if prev_assert_count is not None and prev_assert_count > 0 and new_asserts < prev_assert_count:
+            reasons.append(f"整文件覆写导致断言数量净减少（{prev_assert_count} -> {new_asserts}）")
+        elif new_asserts == 0 and FULL_WRITE_TEST_DEF_RE.search(full_new):
+            reasons.append("整文件覆写测试文件后有效断言数为 0（疑似空壳 pass/覆写削弱）")
+    elif old_asserts > 0 and new_asserts < old_asserts:
         reasons.append(f"断言数量净减少（{old_asserts} -> {new_asserts}）")
 
     return {"weakened": bool(reasons), "reasons": reasons, "file": file_path}
