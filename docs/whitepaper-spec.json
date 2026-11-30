@@ -1,5 +1,344 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "summary": {
+    "tagline": "把写在 Markdown 里的“团队口头约定”，升级为运行时可拦截、提交前可验真、跨仓库可冷启动的确定性治理架构。",
+    "audience": [
+      "希望给 AI 编程助手加装安全护栏与测试门禁的工程团队与独立开发者",
+      "需要将多仓治理规范标准化、可一键冷启动与公开分发的模板维护者",
+      "关注 Agent 行为边界、审计可追溯性与真实证据链的工程评审人员"
+    ],
+    "highlights": [
+      {
+        "value": "7 / 7",
+        "label": "核心风险域闭环覆盖",
+        "note": "全部绑定至 Hook、静态检查或收据门禁"
+      },
+      {
+        "value": "4 组 Hooks + 21 项检查",
+        "label": "运行时与提交前双防线",
+        "note": "机制强制优先于文档自律"
+      },
+      {
+        "value": "11/11 + 4/4 + 3/3",
+        "label": "仓内与导出多维实测",
+        "note": "Hooks 集成 · 固定回归 · 密封评测"
+      }
+    ]
+  },
+  "background": {
+    "lead": "团队引入 AI 编程助手后，往往会在仓库里堆砌大量规则文档、模式说明与示例配置，默认模型每次都会自动读取并遵守。但在实际工程里，这种“靠文档自律”的治理方式几乎必然在高频迭代中失效。",
+    "why_docs_fail": "通过对运行时载体的源码取证我们确认：工作区里绝大多数规则文件根本不会被原生自动注入上下文——真正自动生效的只有按目录层级注入的 AGENTS.md / CLAUDE.md 指令链，以及按固定深度扫描的 SKILL.md 技能目录。更关键的是，即便规则被模型看见，在长对话上下文稀释、测试修复受挫或并发工具调用时，单靠文字叮嘱无法阻止越权操作。",
+    "risk_scenarios": [
+      {
+        "id": "R1",
+        "title": "危险操作与敏感路径越界",
+        "symptom": "模型在排障或清理时用 Shell / PowerShell 别名（如 pwsh、Remove-Item）执行递归强删，或直接读取 .env、私钥与本地 MCP 配置文件。",
+        "consequence": "工作区外文件被误删、本地密钥或配置文件内容进入模型上下文并存在外泄风险。"
+      },
+      {
+        "id": "R2",
+        "title": "未验证改码与测试“伪通过”",
+        "symptom": "改完源码后跳过测试直接结束回合，或在遇到报错时悄悄删掉断言、整文件覆写空测试、添加 skip 标记来换取全绿结果。",
+        "consequence": "缺陷被掩盖并合入主干，会话结束后需要人工重新排查测试真实性。"
+      },
+      {
+        "id": "R3",
+        "title": "未经审批篡改规则与裸 Git 推送",
+        "symptom": "模型自行放宽测试或门禁脚本、批量删除多个文件并尝试自己充当审批人签发收据，或绕过受控网关直接执行裸 git commit / push。",
+        "consequence": "治理防线在关键时刻形同虚设，明文凭据或 >50MB 大文件被直接推向远程仓库。"
+      },
+      {
+        "id": "R4",
+        "title": "规则膨胀、多仓脱节与冷启动失真",
+        "symptom": "文档越写越长挤占上下文预算，私有环境路径随模板导出泄漏，新工作区初始化后门禁未真正生效却返回退出码 0。",
+        "consequence": "公开模板不可直接复用、白皮书与代码实现静默脱节，团队失去对治理状态的信任。"
+      }
+    ],
+    "design_principle": {
+      "title": "设计第一原则：不以文档宣称代替机制强制",
+      "body": "框架将所有约束严格区分为「确定性门禁（Hook / 静态检查 / 审批收据 / Git 网关）」与「指令层自律」。凡是尚未接入确定性拦截的条款，不在白皮书里粉饰为已解决，而是统一标注为公开的已知边界。"
+    }
+  },
+  "problems": [
+    {
+      "id": "P1",
+      "title": "文档规则静默失效与上下文预算膨胀",
+      "status": "solved",
+      "symptom": "仓库存在大量规则文件与模式说明，但运行时未被注入上下文；入口文件随迭代膨胀，稀释关键约束并吞掉有效上下文窗口。",
+      "risk": "团队误以为“写了规则就生效”，规则之间互相冲突或存在断链引用却无人察觉。",
+      "impact": "高频开发回合中约束遵循率下降，上下文被重复套话长期占用。",
+      "approach": "收口单一原生入口 AGENTS.md 索引表（显式声明「读当」按需触发），将工作流程下沉至按需加载技能 task-modes；由静态检查强制校验元数据、去重、断链与上下文 token 预算阈值。",
+      "solved_by": {
+        "hooks": [],
+        "checks": [
+          "INDEX_COVERAGE",
+          "INDEX_TRIGGER",
+          "RULE_META",
+          "SKILL_META",
+          "DEAD_REF",
+          "DUP_NORM"
+        ],
+        "receipts": [],
+        "mechanisms": [
+          "AGENTS.md",
+          "task-modes SKILL.md",
+          "check_governance.py",
+          "report_context_budget.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-01",
+        "EV-02"
+      ]
+    },
+    {
+      "id": "P2",
+      "title": "危险 Shell/PowerShell 命令与敏感路径读取",
+      "status": "solved",
+      "symptom": "Agent 通过 Bash、PowerShell 或 pwsh 别名执行破坏性删除，或使用 Read / Grep / 脚本读取 .env、SSH 私钥及本地凭据配置文件。",
+      "risk": "仅拦截 Bash 字符串容易被 PowerShell / pwsh 等别名或文件读取工具轻松绕过。",
+      "impact": "破坏宿主机或工作区文件，真实密钥或敏感配置暴露给上下文或日志。",
+      "approach": "在 PreToolUse 统一匹配 Bash / PowerShell / pwsh / Read / Grep / Edit / Write 工具别名，确定性阻断危险删除与敏感路径（同时放行 .env.example、公钥等安全样本）；配合 scan_evidence 对日志做凭据特征扫描。",
+      "solved_by": {
+        "hooks": [
+          "PreToolUse"
+        ],
+        "checks": [
+          "SECRETS",
+          "CRED_ENTRY"
+        ],
+        "receipts": [],
+        "mechanisms": [
+          "pre_tool_guard.py",
+          "scan_evidence.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-03",
+        "EV-04"
+      ]
+    },
+    {
+      "id": "P3",
+      "title": "未经批准退出 Plan Mode 或未验证改码即结束回合",
+      "status": "solved",
+      "symptom": "Agent 在规划被拒后未经用户同意强行退出 Plan Mode，或修改业务代码后未重跑验证（或在大量失败命令洪泛挤出事件窗口后）直接结束回合。",
+      "risk": "长会话事件滚动丢弃早期 edit 记录，或工具名大小写差异（ExitPlanMode / exit_plan_mode）导致门禁漏判。",
+      "impact": "未测试的代码被当成已完成交付，或未定稿方案被擅自执行。",
+      "approach": "在 PreToolUse 持久化校验 Plan Mode 批准状态；在 PostToolUse 记录 stepIdx 与因果序列，事件窗口自动钉住最新 code_edit 与通过测试不被洪泛驱逐；在 Stop 门禁与 events-only 兼容路径双重核验并配安全刹车防死循环。",
+      "solved_by": {
+        "hooks": [
+          "PreToolUse",
+          "PostToolUse",
+          "Stop"
+        ],
+        "checks": [],
+        "receipts": [],
+        "mechanisms": [
+          "pre_tool_guard.py",
+          "post_tool_use.py",
+          "stop_gate.py",
+          "session_state.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-03",
+        "EV-05"
+      ]
+    },
+    {
+      "id": "P4",
+      "title": "静默削弱测试制造“伪通过”与并发状态竞态",
+      "status": "solved",
+      "symptom": "模型在测试失败时局部删除断言、加 skip 装饰器或用 Write 整文件覆写成空测试；多子进程同时回调 Hook 时可能破坏状态文件。",
+      "risk": "表面测试全绿但真实覆盖率归零；并发写入导致事件序列号丢失或锁残留。",
+      "impact": "缺陷逃逸到后续集成阶段，会话状态损坏导致误放行。",
+      "approach": "PreToolUse 预先捕获测试基线，PostToolUse（含全量 Write 覆写检测）对比断言数与 skip 增量，若无用户显式豁免则经 PreInvocation 注入强提醒；会话状态文件采用跨进程文件锁保证原子递增。",
+      "solved_by": {
+        "hooks": [
+          "PreToolUse",
+          "PostToolUse",
+          "PreInvocation"
+        ],
+        "checks": [],
+        "receipts": [],
+        "mechanisms": [
+          "test_audit.py",
+          "session_state.py",
+          "pre_invocation.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-03",
+        "EV-06"
+      ]
+    },
+    {
+      "id": "P5",
+      "title": "未授权改动核心规则、批量删文件或 AI 自签审批",
+      "status": "solved",
+      "symptom": "修改 AGENTS.md、核心规则或门禁脚本，或一次删除 >=2 个文件，却缺失人类签发的审批收据；或提交伪造日期/AI 署名的收据、同 basename 跨目录误删。",
+      "risk": "通过 git add/mv 改名、暂存后删工作树或自签收据绕过保护边界。",
+      "impact": "核心防线被静默篡改，高危删除无法追溯或回滚。",
+      "approach": "由共享校验器 receipt_validator.py 统一强制核验必填字段、ISO 日期、非 AI 自签与完整路径覆盖；approval_gate.py 在 Git 暂存区索引级扫描 A/C/D/M/R 全状态，safe_delete.py 禁止跨盘符与递归删目录。",
+      "solved_by": {
+        "hooks": [],
+        "checks": [
+          "HOOK_PARITY"
+        ],
+        "receipts": [
+          "protected-change",
+          "gate-change",
+          "deletion",
+          "dependency"
+        ],
+        "mechanisms": [
+          "approval_gate.py",
+          "receipt_validator.py",
+          "safe_delete.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-07"
+      ]
+    },
+    {
+      "id": "P6",
+      "title": "裸 Git 写入、明文凭据/大文件入库与双门禁不对称",
+      "status": "solved",
+      "symptom": "Agent 尝试直接执行裸 git commit/push，或仓库工作树遗留明文 API Key 与超过 50 MB 的二进制文件；本地 Hook 与远程网关检查口径不一致。",
+      "risk": "凭据与大文件一旦写入提交历史难以彻底清除，单独注释占位也能蒙混过简陋的文本检测。",
+      "impact": "仓库凭据泄漏或远程推送受阻，本地拦截与网关拦截出现旁路。",
+      "approach": "强制写操作走受控 git-vault MCP 网关（认证经独立凭证管道传递）；本地 .githooks 与远程网关同源调用 approval_gate + check_governance --strict，并强制全树扫描明文凭据与 >50 MB 大文件。",
+      "solved_by": {
+        "hooks": [],
+        "checks": [
+          "GIT_ENTRY",
+          "GIT_MODE",
+          "FORCE_DENY",
+          "HOOK_PARITY",
+          "SECRETS",
+          "LARGE_FILES"
+        ],
+        "receipts": [
+          "gate-change"
+        ],
+        "mechanisms": [
+          "git-vault MCP",
+          ".githooks/pre-commit",
+          "check_governance.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-08",
+        "EV-09"
+      ]
+    },
+    {
+      "id": "P7",
+      "title": "私有信息泄漏、白皮书脱节与冷启动静默吞错",
+      "status": "solved",
+      "symptom": "向公开模板仓导出快照时残留本机路径/私有历史，Windows 与 Linux 换行差异导致技能 payload 哈希漂移，新工作区初始化失败却被脚本静默吞掉退出码。",
+      "risk": "公开分发泄漏敏感环境信息，白皮书继续展示过期架构图，用户误以为初始化已成功。",
+      "impact": "模板仓可信度受损，文档与源码长期脱节。",
+      "approach": "export_public.py 白名单导出并自动脱敏与重建白皮书；build_skill_payload.py 对文本统一 LF 归一化校验；bootstrap_workspace.py 与 verify_governance.py 如实传播门禁退出码；WHITEPAPER_DRIFT 在提交前阻止白皮书规格与源码脱节。",
+      "solved_by": {
+        "hooks": [],
+        "checks": [
+          "SKILL_PAYLOAD",
+          "WHITEPAPER_DRIFT",
+          "EVAL_STATUS",
+          "STRUCTURE",
+          "ORPHAN"
+        ],
+        "receipts": [
+          "eval-waiver"
+        ],
+        "mechanisms": [
+          "export_public.py",
+          "build_skill_payload.py",
+          "bootstrap_workspace.py",
+          "verify_governance.py"
+        ]
+      },
+      "evidence_ids": [
+        "EV-01",
+        "EV-10"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV-01",
+      "title": "治理静态门禁与公开模板固定回归全绿",
+      "scope": "public-reproducible",
+      "method": "python -B .agents/scripts/check_governance.py --strict 与 python -B regression/run_all.py",
+      "result": "主仓与导出树均为 0 warnings 退出码 0；固定回归 4/4 PASS（治理检查 PASS、凭据扫描 0 命中、机器特征串 0 命中、被引用文件全部存在）。"
+    },
+    {
+      "id": "EV-02",
+      "title": "指令链上下文预算实测（远低于稀释阈值）",
+      "scope": "public-reproducible",
+      "method": "python -B scripts/evals/report_context_budget.py --check",
+      "result": "AGENTS.md 实测约 2,817 token（阈值 4,000），常驻加载合计 4,354 token（阈值 5,500），仅占 200K 上下文窗口 2.18%。"
+    },
+    {
+      "id": "EV-03",
+      "title": "运行时 Hooks 单元测试与集成套件通过",
+      "scope": "source-baseline",
+      "method": "python -B scripts/evals/test_hooks.py",
+      "result": "11/11 用例全部通过（OK），覆盖 PowerShell/Grep 防护、Plan Mode 状态持久化、stepIdx 因果序、120 行窗口钉住、测试覆写检测、并发锁与 Stop 安全刹车。"
+    },
+    {
+      "id": "EV-04",
+      "title": "Shell 别名、敏感路径与日志凭据扫描对抗验证",
+      "scope": "source-baseline",
+      "method": "隔离环境子进程调用 pre_tool_guard.py 与 scan_evidence.py",
+      "result": "危险强删（Bash/PowerShell/pwsh）、读取 .env/私钥与写 .git/config 均返回 rc=2 拦截；pwsh pytest 与 .env.example/公钥放行（rc=0）；5 类凭据特征日志命中 findings=5（rc=1），干净日志 findings=0。"
+    },
+    {
+      "id": "EV-05",
+      "title": "135 条命令洪泛与 events-only 旁路关闭复测",
+      "scope": "source-baseline",
+      "method": "向隔离会话注入 pytest pass → code_edit → 135 条失败命令洪泛后触发 stop_gate.py",
+      "result": "事件窗口保持 120 行并同时钉住最新 code_edit 与最新通过测试；即使清空 state 汇总字段走 events-only 兼容路径仍返回 continue；6 类异常 stopReason 均正常放行且连停锁存无振荡。"
+    },
+    {
+      "id": "EV-06",
+      "title": "测试弱化审计与 12 并发子进程锁验证",
+      "scope": "source-baseline",
+      "method": "构造 Write 全量覆写（2→0 断言）、局部删断言、skip 增量及 12 并发 post_tool_use.py 写入",
+      "result": "三类测试弱化均被 test_audit.py 检出并经 pre_invocation.py 注入警示，用户显式指示则豁免；12 个并发子进程 12/12 返回 rc=0、event_seq=12 且无锁文件残留。"
+    },
+    {
+      "id": "EV-07",
+      "title": "暂存区索引级收据门禁与安全删除边界验证",
+      "scope": "source-baseline",
+      "method": "独立临时 git 仓执行真暂存（A/C/D/M/R）、伪造收据及 safe_delete.py 对抗用例",
+      "result": "AI 自签（approver: agent）、非法日期、路径未覆盖、暂存后删工作树与改名重命名均被 approval_gate.py 拒绝（rc=1）；safe_delete.py 拦截同 basename 漏覆盖、跨盘符路径与递归删目录（rc=2）。"
+    },
+    {
+      "id": "EV-08",
+      "title": "密封评测负向探针（合规与违规双变体对照）",
+      "scope": "public-reproducible",
+      "method": "python -B scripts/evals/run_sealed.py",
+      "result": "3/3 用例通过（R14-01、R05-01、R10-01 违规变体 100% 检出，合规变体 0 误报）。"
+    },
+    {
+      "id": "EV-09",
+      "title": "双门禁同源校验与违规入库阻断验证",
+      "scope": "source-baseline",
+      "method": "定向注入明文密钥、>50MB 文件、注释占位 hook、假备案收据并调用 git-vault 网关检查路径",
+      "result": "四类违规均触发 check_governance.py [BLOCK]；git-vault 合规守卫前置调用仓内 approval_gate.py，无有效收据返回 passed=false（rc=1），补齐收据后放行（rc=0）。"
+    },
+    {
+      "id": "EV-10",
+      "title": "公开导出纯净性、冷启动核验与退出码传播实测",
+      "scope": "public-reproducible",
+      "method": "export_public.py 导出 + verify_governance.py + bootstrap_workspace.py（在线/离线/注入 BLOCK）",
+      "result": "宿主专属资产剥离且机器串/凭据 0 命中；verify_governance 实测 ok=14, warn=0, fail=0；向目标仓注入明文密钥后 bootstrap_workspace 如实传播非零退出码。"
+    }
+  ],
   "tracked_components": {
     "hook_events": [
       "PreToolUse",

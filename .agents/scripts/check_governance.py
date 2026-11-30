@@ -610,6 +610,7 @@ if os.path.exists(WP_SPEC):
         if not wp_breaks or any(not all(k in bp for k in ("id", "title", "impact")) for bp in wp_breaks if isinstance(bp, dict)):
             add("WARN", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 的 breakpoints 为空或缺少必填字段（id/title/impact）")
         tracked = wp.get("tracked_components") or {}
+        actual_events = set()
         hooks_cfg_path = os.path.join(ROOT, ".agents/hooks/hooks.json")
         if os.path.exists(hooks_cfg_path):
             try:
@@ -627,6 +628,69 @@ if os.path.exists(WP_SPEC):
             add("WARN", "WHITEPAPER_DRIFT",
                 "whitepaper-spec receipt_categories 与 receipt_validator.CATEGORIES 不一致（spec=%s, code=%s）"
                 % (sorted(spec_cats), sorted(actual_cats)))
+
+        # 16b. 叙事与证据一致性校验（schema_version >= 2）
+        actual_checks = set(re.findall(
+            r'add\(\s*["\'](?:BLOCK|WARN)["\']\s*,\s*["\']([A-Z0-9_]+)["\']',
+            io.open(__file__, "r", encoding="utf-8").read(),
+        ))
+        schema_ver = wp.get("schema_version", 1)
+        wp_bg = wp.get("background")
+        if wp_bg is not None:
+            if not isinstance(wp_bg, dict) or not str(wp_bg.get("lead") or "").strip() or not isinstance(wp_bg.get("risk_scenarios"), list) or not wp_bg.get("risk_scenarios"):
+                add("WARN", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 的 background 缺少 lead 或非空 risk_scenarios")
+
+        wp_ev = wp.get("evidence") or []
+        ev_ids = set()
+        for ev in wp_ev:
+            if not isinstance(ev, dict) or not all(str(ev.get(k) or "").strip() for k in ("id", "title", "method", "result", "scope")):
+                add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec evidence 条目缺少必填字段（id/title/method/result/scope）")
+                continue
+            eid = str(ev["id"]).strip()
+            if eid in ev_ids:
+                add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec evidence id 重复：%s" % eid)
+            ev_ids.add(eid)
+            if ev["scope"] not in ("public-reproducible", "source-baseline"):
+                add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec evidence %s scope 非法：%s" % (eid, ev["scope"]))
+
+        wp_problems = wp.get("problems")
+        if schema_ver >= 2 and (not isinstance(wp_problems, list) or not wp_problems):
+            add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec schema_version>=2 时 problems 不能为空")
+        if isinstance(wp_problems, list):
+            for prob in wp_problems:
+                if not isinstance(prob, dict) or not all(str(prob.get(k) or "").strip() for k in ("id", "title", "status", "symptom", "risk", "impact", "approach")):
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem 条目缺少必填字段")
+                    continue
+                pid = str(prob["id"]).strip()
+                pst = str(prob["status"]).strip()
+                if pst not in ("solved", "partial", "open"):
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s status 非法：%s" % (pid, pst))
+                sb = prob.get("solved_by")
+                if not isinstance(sb, dict):
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s 缺少 solved_by 对象" % pid)
+                    sb = {}
+                p_hooks = sb.get("hooks") or []
+                p_checks = sb.get("checks") or []
+                p_receipts = sb.get("receipts") or []
+                if actual_events:
+                    bad_hooks = [h for h in p_hooks if h not in actual_events]
+                    if bad_hooks:
+                        add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s 引用不存在的 hook：%s" % (pid, bad_hooks))
+                bad_checks = [c for c in p_checks if c not in actual_checks]
+                if bad_checks:
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s 引用不存在的检查项：%s" % (pid, bad_checks))
+                bad_cats = [c for c in p_receipts if c not in actual_cats]
+                if bad_cats:
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s 引用不存在的收据类别：%s" % (pid, bad_cats))
+                p_ev_ids = prob.get("evidence_ids") or []
+                bad_evs = [eid for eid in p_ev_ids if eid not in ev_ids]
+                if bad_evs:
+                    add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec problem %s 引用未定义的 evidence_ids：%s" % (pid, bad_evs))
+                if pst == "solved":
+                    if not (p_hooks or p_checks or p_receipts):
+                        add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec 已解决问题 %s 的 solved_by 未绑定任何 hook/check/receipt" % pid)
+                    if not p_ev_ids:
+                        add("WARN", "WHITEPAPER_DRIFT", "whitepaper-spec 已解决问题 %s 缺少 evidence_ids" % pid)
     elif wp is not None:
         add("BLOCK", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 顶层必须为 JSON 对象")
 

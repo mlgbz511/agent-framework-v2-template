@@ -4,70 +4,82 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>agent-framework-v2 — 治理架构工程白皮书</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
   <style>
+    /* ==== AFV2 Whitepaper · Engineering Spec Sheet ==== */
     :root,
     [data-theme="light"] {
-      --bg-page: #FAF9F6;
-      --bg-surface: #F3F1EC;
+      --bg-page: #FCFCFA;
+      --bg-surface: #F4F4F1;
       --bg-elevated: #FFFFFF;
-      --bg-code: #F1EFEA;
-      --border-hairline: #E2DFD7;
-      --border-strong: #C9C4B8;
-      --ink-primary: #141413;
-      --ink-secondary: #52504B;
-      --ink-muted: #78756E;
-      --accent-primary: #B85032;
-      --accent-secondary: #1D4ED8;
-      --sem-gate: #1F6F4A;
-      --sem-soft: #9A5B13;
-      --sem-break: #B93829;
-      --gate-bg: rgba(31, 111, 74, 0.08);
-      --soft-bg: rgba(154, 91, 19, 0.08);
-      --break-bg: rgba(185, 56, 41, 0.08);
-      --svg-bg: #F6F4EF;
+      --bg-code: #EFEFEA;
+      --border-hairline: #E2E2DC;
+      --border-strong: #BDBDB5;
+      --rule: #111111;
+      --ink-primary: #111111;
+      --ink-secondary: #45453F;
+      --ink-muted: #707069;
+      --signal: #C83E0B;
+      --accent-primary: var(--signal);
+      --accent-secondary: #1D4E89;
+      --sem-gate: #156145;
+      --sem-soft: #855814;
+      --sem-break: var(--signal);
+      --gate-bg: rgba(21, 97, 69, 0.08);
+      --soft-bg: rgba(133, 88, 20, 0.08);
+      --break-bg: rgba(200, 62, 11, 0.08);
+      --svg-bg: #FCFCFA;
       --svg-node: #FFFFFF;
-      --svg-stroke: #D5D0C5;
+      --svg-stroke: #C8C8BF;
+      --grid-dot: rgba(17, 17, 17, 0.065);
     }
 
     [data-theme="dark"] {
-      --bg-page: #121316;
-      --bg-surface: #191B20;
-      --bg-elevated: #1E2026;
-      --bg-code: #16181D;
-      --border-hairline: #2A2D35;
-      --border-strong: #3E434F;
-      --ink-primary: #ECEAE4;
-      --ink-secondary: #B8B5AD;
-      --ink-muted: #9A968E;
-      --accent-primary: #D98A73;
-      --accent-secondary: #7AA2F7;
-      --sem-gate: #73B895;
-      --sem-soft: #E0AF68;
-      --sem-break: #E07A70;
-      --gate-bg: rgba(74, 222, 128, 0.10);
-      --soft-bg: rgba(251, 191, 36, 0.10);
-      --break-bg: rgba(248, 113, 113, 0.10);
-      --svg-bg: #15171C;
-      --svg-node: #1D2027;
-      --svg-stroke: #323642;
+      --bg-page: #0F0F0E;
+      --bg-surface: #171716;
+      --bg-elevated: #1A1A19;
+      --bg-code: #21211E;
+      --border-hairline: #2A2A27;
+      --border-strong: #4A4A44;
+      --rule: #EDEDE8;
+      --ink-primary: #EDEDE8;
+      --ink-secondary: #B8B8B0;
+      --ink-muted: #8A8A82;
+      --signal: #FF6B35;
+      --accent-primary: var(--signal);
+      --accent-secondary: #79A8E8;
+      --sem-gate: #5CC49A;
+      --sem-soft: #DFAD5B;
+      --sem-break: var(--signal);
+      --gate-bg: rgba(92, 196, 154, 0.12);
+      --soft-bg: rgba(223, 173, 91, 0.12);
+      --break-bg: rgba(255, 107, 53, 0.12);
+      --svg-bg: #0F0F0E;
+      --svg-node: #151514;
+      --svg-stroke: #3A3A35;
+      --grid-dot: rgba(237, 237, 232, 0.065);
     }
 
     :root {
-      --font-serif: "Newsreader", "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
-      --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --font-sans: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "IBM Plex Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --font-serif: var(--font-sans);
+      --mast-h: 48px;
+      --toc-w: 236px;
+      --rail-w: 156px;
     }
 
-    /* Hide all scrollbars cleanly while preserving wheel/trackpad scrolling */
     * {
       box-sizing: border-box;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
-    *::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
+
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
     }
 
     html {
@@ -76,12 +88,15 @@
       color: var(--ink-primary);
       font-family: var(--font-sans);
       font-size: 16px;
-      line-height: 1.72;
+      line-height: 1.7;
       -webkit-font-smoothing: antialiased;
-      transition: background-color 180ms ease, color 180ms ease;
+      text-rendering: optimizeLegibility;
+      transition: background-color 150ms ease, color 150ms ease;
     }
 
     body { margin: 0; padding: 0; }
+    ::selection { background: var(--signal); color: #fff; }
+    a { color: inherit; }
 
     #progress-bar {
       position: fixed;
@@ -89,18 +104,20 @@
       left: 0;
       width: 0%;
       height: 2px;
-      background: var(--accent-primary);
+      background: var(--signal);
       z-index: 1000;
       transition: width 80ms linear;
     }
 
+    /* ---------- Masthead ---------- */
     .masthead {
       position: sticky;
       top: 0;
       z-index: 900;
+      height: var(--mast-h);
       background: var(--bg-page);
-      border-bottom: 1px solid var(--border-hairline);
-      padding: 12px 32px;
+      border-bottom: 1px solid var(--rule);
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -110,781 +127,999 @@
     .masthead-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      min-width: 0;
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--ink-secondary);
+      white-space: nowrap;
     }
 
-    .masthead-brand {
-      font-weight: 600;
-      color: var(--ink-primary);
-      letter-spacing: 0.02em;
-    }
-
-    .masthead-rev {
-      padding: 2px 8px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: 3px;
-      color: var(--ink-muted);
-    }
-
-    .masthead-actions {
-      display: flex;
+    .masthead-mark {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      height: 22px;
+      padding: 0 7px;
+      background: var(--ink-primary);
+      color: var(--bg-page);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      font-size: 11.5px;
     }
+
+    .masthead-brand { font-weight: 600; color: var(--ink-primary); }
+    .masthead-doc { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; }
+    .masthead-rev {
+      padding-left: 14px;
+      border-left: 1px solid var(--border-hairline);
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .masthead-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .btn-ghost {
       appearance: none;
-      background: transparent;
-      border: 1px solid var(--border-hairline);
-      color: var(--ink-secondary);
-      border-radius: 4px;
-      padding: 6px 12px;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-    }
-
-    .btn-ghost:hover {
-      background: var(--bg-surface);
-      color: var(--ink-primary);
-      border-color: var(--border-strong);
-    }
-
-    .btn-ghost.active {
-      background: var(--bg-surface);
-      color: var(--accent-primary);
-      border-color: var(--accent-primary);
-    }
-
-    .btn-ghost:active { transform: translateY(1px); }
-    .btn-ghost:focus-visible {
-      outline: 2px solid var(--accent-primary);
-      outline-offset: 2px;
-    }
-
-    .btn-icon {
-      width: 34px;
-      height: 34px;
-      padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
+      height: 30px;
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+      border-radius: 0;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
     }
-
+    .btn-ghost:hover { border-color: var(--ink-primary); color: var(--ink-primary); }
+    .btn-ghost.active { background: var(--ink-primary); border-color: var(--ink-primary); color: var(--bg-page); }
+    .btn-ghost:active { transform: translateY(1px); }
+    .btn-ghost:focus-visible,
+    .seg-btn:focus-visible,
+    .tab-btn:focus-visible,
+    details.drawer summary:focus-visible,
+    .toc-link:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: 2px;
+    }
+    .btn-icon { width: 30px; padding: 0; }
     .mobile-toc-btn { display: none; }
 
-    /* Right-TOC Editorial Shell */
+    /* ---------- Shell: left TOC + article ---------- */
     .shell {
-      max-width: 1300px;
+      max-width: 1480px;
       margin: 0 auto;
-      padding: 48px 32px 96px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 260px;
-      gap: 56px;
+      grid-template-columns: var(--toc-w) minmax(0, 1fr);
     }
 
-    .article { min-width: 0; }
-    .prose { max-width: 68ch; }
-    .wide { max-width: 920px; margin: 32px 0; }
+    .article {
+      min-width: 0;
+      padding: 56px 56px 96px;
+      border-left: 1px solid var(--border-hairline);
+    }
 
-    /* Right Sticky Auto-Expanding 3-Level TOC */
+    .prose { max-width: 70ch; min-width: 0; }
+    .wide { min-width: 0; max-width: 100%; margin: 28px 0; }
+
+    /* ---------- TOC ---------- */
     .toc {
       position: sticky;
-      top: 72px;
+      top: var(--mast-h);
       align-self: start;
-      max-height: calc(100vh - 96px);
+      height: calc(100vh - var(--mast-h));
       overflow-y: auto;
-      padding-left: 16px;
+      padding: 40px 20px 32px 24px;
     }
 
     .toc-caption {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--ink-muted);
-      margin-bottom: 14px;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .toc-groups {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      border-left: 1px solid var(--border-hairline);
-    }
-
-    .toc-group {
-      margin-bottom: 2px;
-    }
-
-    .toc-sublist {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: none;
-    }
-
-    /* Expand sub-items ONLY when group is active (scrolled to) OR hovered */
+    .toc-groups, .toc-sublist { list-style: none; margin: 0; padding: 0; }
+    .toc-group { border-bottom: 1px solid var(--border-hairline); }
+    .toc-sublist { display: none; padding-bottom: 8px; }
     .toc-group.is-open .toc-sublist,
-    .toc-group:hover .toc-sublist {
-      display: block;
-    }
+    .toc-group:hover .toc-sublist { display: block; }
 
     .toc-link {
-      display: flex;
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
       align-items: baseline;
-      gap: 8px;
-      padding: 6px 12px;
-      margin-left: -1px;
-      border-left: 2px solid transparent;
+      padding: 7px 0;
       text-decoration: none;
       color: var(--ink-secondary);
-      transition: color 150ms ease, border-color 150ms ease;
+      transition: color 120ms ease;
     }
-
-    .toc-link.lvl-1 {
-      font-size: 13.5px;
-      font-weight: 600;
-      line-height: 1.45;
-      color: var(--ink-primary);
-    }
-
-    .toc-link.lvl-2 {
-      font-size: 12.5px;
-      line-height: 1.4;
-      padding: 4px 12px 4px 24px;
-      color: var(--ink-secondary);
-    }
-
-    .toc-link.lvl-3 {
-      font-size: 12px;
-      line-height: 1.35;
-      padding: 3px 12px 3px 38px;
-      color: var(--ink-muted);
-    }
-
+    .toc-link.lvl-1 { font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--ink-primary); }
+    .toc-link.lvl-2 { font-size: 12.5px; line-height: 1.4; padding: 4px 0 4px 26px; display: block; }
+    .toc-link.lvl-3 { font-size: 12px; line-height: 1.35; padding: 3px 0 3px 38px; display: block; color: var(--ink-muted); }
     .toc-link:hover { color: var(--ink-primary); }
-    .toc-link:focus-visible {
-      outline: 2px solid var(--accent-primary);
-      outline-offset: 2px;
-    }
-
-    .toc-link.active {
-      color: var(--accent-primary);
-      border-left-color: var(--accent-primary);
-      font-weight: 600;
-    }
+    .toc-link.active { color: var(--signal); }
+    .toc-link.lvl-2.active, .toc-link.lvl-3.active { box-shadow: inset 2px 0 0 var(--signal); }
 
     .toc-num {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--ink-muted);
-      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
-
-    .toc-link.active .toc-num { color: var(--accent-primary); }
+    .toc-link.active .toc-num { color: var(--signal); }
 
     .toc-footnote {
-      margin-top: 24px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-hairline);
+      margin-top: 28px;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11px;
       color: var(--ink-muted);
-      line-height: 1.65;
+      line-height: 1.8;
     }
 
-    /* Hero */
-    .hero {
+    /* ---------- Hero / document header ---------- */
+    .hero { margin-bottom: 8px; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 48px;
+      align-items: end;
       padding-bottom: 40px;
-      border-bottom: 1px solid var(--border-hairline);
-      margin-bottom: 56px;
     }
 
     .hero-kicker {
       font-family: var(--font-mono);
-      font-size: 13.5px;
-      letter-spacing: 0.08em;
+      font-size: 12px;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--accent-primary);
-      margin-bottom: 12px;
+      color: var(--signal);
+      margin-bottom: 20px;
     }
 
     .hero h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(32px, 4.2vw, 44px);
+      font-family: var(--font-sans);
+      font-size: clamp(36px, 4.6vw, 62px);
       font-weight: 600;
-      line-height: 1.18;
-      letter-spacing: -0.015em;
-      margin: 0 0 20px;
-      max-width: 24ch;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 24px;
       color: var(--ink-primary);
+      text-wrap: balance;
     }
 
     .hero-standfirst {
-      font-size: 18px;
-      line-height: 1.65;
+      font-size: 17px;
+      line-height: 1.7;
       color: var(--ink-secondary);
       max-width: 62ch;
-      margin: 0 0 32px;
+      margin: 0;
+      text-wrap: pretty;
     }
+
+    .hero-main { min-width: 0; max-width: 100%; }
+
+    .hero-meta {
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .hero-meta > div {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .hero-meta dt { color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; padding-top: 1px; }
+    .hero-meta dd { margin: 0; color: var(--ink-primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
     .stat-strip {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      border-top: 1px solid var(--border-hairline);
-      border-bottom: 1px solid var(--border-hairline);
-      max-width: 920px;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      border-top: 2px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
     }
-
-    .stat-cell { padding: 16px 20px 16px 0; }
-    .stat-cell + .stat-cell {
-      padding-left: 20px;
-      border-left: 1px solid var(--border-hairline);
-    }
-
+    .stat-cell { padding: 16px 14px 18px; border-left: 1px solid var(--border-hairline); min-width: 0; }
+    .stat-cell:first-child { border-left: 0; padding-left: 0; }
     .stat-num {
-      font-family: var(--font-serif);
-      font-size: 28px;
-      font-weight: 600;
-      line-height: 1.15;
-      color: var(--ink-primary);
-      margin-bottom: 4px;
-    }
-
-    .stat-label {
-      font-size: 14.5px;
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 2.6vw, 40px);
       font-weight: 500;
-      color: var(--ink-secondary);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-label { margin-top: 10px; font-size: 13px; color: var(--ink-secondary); line-height: 1.35; }
+    .stat-note { margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+    .stat-note.is-signal { color: var(--signal); }
+
+    /* ---------- Sections with index rail ---------- */
+    section.sec {
+      display: grid;
+      grid-template-columns: var(--rail-w) minmax(0, 1fr);
+      column-gap: 48px;
+      margin-top: 88px;
+      padding-top: 28px;
+      border-top: 1px solid var(--rule);
+      counter-reset: sub;
+      scroll-margin-top: calc(var(--mast-h) + 16px);
     }
 
-    .stat-note {
+    .sec-rail {
+      position: sticky;
+      top: calc(var(--mast-h) + 28px);
+      align-self: start;
+    }
+    .sec-idx {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 48px;
+      font-weight: 400;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .sec-label {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.55;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       color: var(--ink-muted);
-      margin-top: 2px;
     }
-
-    section {
-      margin-bottom: 72px;
-      scroll-margin-top: 72px;
-    }
-
-    .sec-num {
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--accent-primary);
-      letter-spacing: 0.06em;
-      margin-bottom: 6px;
-    }
+    .sec-body { min-width: 0; }
 
     h2 {
-      font-family: var(--font-serif);
-      font-size: 28px;
+      font-family: var(--font-sans);
+      font-size: clamp(24px, 2.3vw, 31px);
       font-weight: 600;
-      line-height: 1.28;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
       margin: 0 0 20px;
-      max-width: 30ch;
+      max-width: 38ch;
       color: var(--ink-primary);
-      scroll-margin-top: 72px;
+      scroll-margin-top: calc(var(--mast-h) + 24px);
+      text-wrap: balance;
     }
 
     h3 {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 600;
-      margin: 36px 0 12px;
+      line-height: 1.4;
+      margin: 52px 0 14px;
       color: var(--ink-primary);
-      max-width: 68ch;
-      scroll-margin-top: 72px;
+      max-width: 70ch;
+      scroll-margin-top: calc(var(--mast-h) + 24px);
+    }
+    .sec-body h3 { counter-increment: sub; }
+    .sec-body h3::before {
+      content: counter(sub, decimal-leading-zero);
+      display: inline-block;
+      min-width: 32px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--signal);
+      vertical-align: 2px;
     }
 
     h4 {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
-      margin: 20px 0 8px;
+      margin: 18px 0 8px;
       color: var(--ink-secondary);
-      font-family: var(--font-mono);
-      max-width: 68ch;
-      scroll-margin-top: 72px;
+      max-width: 70ch;
+      scroll-margin-top: calc(var(--mast-h) + 24px);
     }
 
-    p { margin: 0 0 16px; }
+    p { margin: 0 0 16px; text-wrap: pretty; }
+    strong { font-weight: 600; color: var(--ink-primary); }
 
     code {
       font-family: var(--font-mono);
       font-size: 0.86em;
       background: var(--bg-code);
-      padding: 2px 6px;
-      border-radius: 3px;
+      padding: 1px 5px;
+      border-radius: 0;
       color: var(--ink-primary);
-      word-break: break-word;
+      overflow-wrap: break-word;
     }
+    h2 code, h3 code { background: none; padding: 0; font-size: 0.9em; }
 
+    /* ---------- Notes ---------- */
     .note-block {
-      max-width: 68ch;
-      margin: 24px 0;
+      max-width: 70ch;
+      margin: 28px 0;
       padding: 16px 20px;
       background: var(--bg-surface);
-      border-left: 3px solid var(--accent-primary);
+      border-top: 2px solid var(--rule);
     }
-
-    .note-block.warn { border-left-color: var(--sem-soft); }
-
+    .note-block.warn { border-top-color: var(--signal); }
     .note-title {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: var(--accent-primary);
-      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+      color: var(--ink-primary);
+      margin-bottom: 8px;
     }
-
-    .note-block.warn .note-title { color: var(--sem-soft); }
+    .note-block.warn .note-title { color: var(--signal); }
+    .note-block p { font-size: 15px; color: var(--ink-secondary); }
     .note-block p:last-child { margin-bottom: 0; }
 
-    .plate {
-      background: var(--svg-bg);
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-    }
-
+    /* ---------- Figures (plates) ---------- */
+    .plate { min-width: 0; max-width: 100%; border: 1px solid var(--border-strong); background: var(--bg-elevated); }
     .plate-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px 8px 14px;
+      border-bottom: 1px solid var(--border-strong);
     }
-
     .plate-caption {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--ink-secondary);
     }
-
-    .seg-group { display: flex; flex-wrap: wrap; gap: 4px; }
-
+    .seg-group { display: inline-flex; }
     .seg-btn {
       appearance: none;
+      height: 26px;
+      padding: 0 10px;
+      margin-left: -1px;
       background: transparent;
-      border: 1px solid transparent;
+      border: 1px solid var(--border-hairline);
+      border-radius: 0;
       color: var(--ink-secondary);
-      padding: 4px 10px;
-      border-radius: 3px;
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 11.5px;
       cursor: pointer;
-      transition: all 140ms ease;
+      transition: background-color 120ms ease, color 120ms ease;
     }
-
-    .seg-btn:hover {
-      color: var(--ink-primary);
-      background: var(--bg-page);
-    }
-
-    .seg-btn.active {
-      color: var(--accent-primary);
-      background: var(--bg-elevated);
-      border-color: var(--border-hairline);
-      font-weight: 600;
-    }
+    .seg-btn:hover { color: var(--ink-primary); border-color: var(--border-strong); position: relative; }
+    .seg-btn.active { background: var(--ink-primary); border-color: var(--ink-primary); color: var(--bg-page); position: relative; }
 
     .plate-body {
       padding: 20px;
       overflow-x: auto;
+      background-color: var(--svg-bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 16px 16px;
     }
+    .plate-body svg { display: block; width: 100%; height: auto; min-width: 760px; font-family: var(--font-sans); }
+    .plate-body svg rect { rx: 1px; }
+    .layer-node { transition: opacity 150ms ease; }
+    .layer-node[data-kind~="hard"] rect { stroke-width: 1.5px; }
+    .layer-node.dimmed { opacity: 0.14; }
 
-    .plate-body svg {
-      display: block;
-      width: 100%;
-      min-width: 720px;
-      height: auto;
-    }
-
-    .layer-node { transition: opacity 180ms ease; }
-    .layer-node.dimmed { opacity: 0.2; }
-
-    .tabs-panel {
-      max-width: 920px;
-      margin: 28px 0;
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-      background: var(--bg-page);
-    }
-
-    .tabs-nav {
-      display: flex;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
-      padding: 0 12px;
-      gap: 4px;
-    }
-
+    /* ---------- Tabs ---------- */
+    .tabs-panel { min-width: 0; max-width: 100%; margin: 20px 0 28px; }
+    .tabs-nav { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
     .tab-btn {
       appearance: none;
       background: transparent;
-      border: none;
+      border: 0;
       border-bottom: 2px solid transparent;
-      padding: 12px 14px;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--ink-secondary);
+      margin-bottom: -1px;
+      padding: 10px 16px 9px 0;
+      margin-right: 16px;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 14px;
       cursor: pointer;
-      transition: color 150ms ease, border-color 150ms ease;
+      transition: color 120ms ease, border-color 120ms ease;
     }
-
     .tab-btn:hover { color: var(--ink-primary); }
-    .tab-btn.active {
-      color: var(--accent-primary);
-      border-bottom-color: var(--accent-primary);
-      font-weight: 600;
-    }
-
-    .tab-pane { display: none; padding: 18px 20px; }
+    .tab-btn.active { color: var(--ink-primary); font-weight: 600; border-bottom-color: var(--signal); }
+    .tab-pane { display: none; padding-top: 8px; }
     .tab-pane.active { display: block; }
 
+    /* ---------- Tags (shape-coded + semantic accents) ---------- */
     .tag {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      padding: 2px 8px;
-      border-radius: 3px;
-      white-space: nowrap;
-    }
-
-    .tag-gate { background: var(--gate-bg); color: var(--sem-gate); }
-    .tag-soft { background: var(--soft-bg); color: var(--sem-soft); }
-    .tag-break { background: var(--break-bg); color: var(--sem-break); }
-
-    .checks-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      max-width: 920px;
-      margin: 20px 0 24px;
-    }
-
-    .check-item {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      padding: 1px 7px;
+      border: 1px solid var(--border-strong);
       font-family: var(--font-mono);
-      font-size: 13.5px;
-      padding: 4px 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: 3px;
+      font-size: 11px;
+      line-height: 1.6;
+      white-space: nowrap;
+      color: var(--ink-secondary);
+      vertical-align: 1px;
+    }
+    .tag::before { content: ""; width: 6px; height: 6px; flex: none; border: 1px solid currentColor; }
+    .tag-gate { border-color: var(--sem-gate); color: var(--sem-gate); background: var(--gate-bg); }
+    .tag-gate::before { background: currentColor; }
+    .tag-soft { border-color: var(--sem-soft); color: var(--sem-soft); background: var(--soft-bg); }
+    .tag-break { border-color: var(--sem-break); color: var(--sem-break); background: var(--break-bg); }
+    .tag-break::before { background: currentColor; transform: rotate(45deg); }
+
+    /* ---------- Static checks list ---------- */
+    .checks-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      column-gap: 24px;
+      border-top: 1px solid var(--rule);
+      counter-reset: chk;
+      margin: 16px 0 8px;
+    }
+    .check-item {
+      counter-increment: chk;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
       color: var(--ink-primary);
     }
-
-    .check-item .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sem-gate);
+    .check-item::before {
+      content: counter(chk, decimal-leading-zero);
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
     }
+    .check-item .dot { display: none; }
 
-    .table-scroll {
-      overflow-x: auto;
-      border-top: 1px solid var(--border-strong);
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 15px;
-      text-align: left;
-    }
-
+    /* ---------- Tables ---------- */
+    .table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; }
     th {
+      text-align: left;
+      vertical-align: bottom;
+      padding: 10px 16px 8px 0;
+      border-bottom: 1px solid var(--rule);
       font-family: var(--font-mono);
-      font-size: 13.5px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 500;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-secondary);
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
       white-space: nowrap;
     }
-
     td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border-hairline);
+      text-align: left;
       vertical-align: top;
-    }
-
-    tr:last-child td { border-bottom: none; }
-
-    details.drawer {
-      max-width: 920px;
-      margin: 16px 0;
-      border-top: 1px solid var(--border-hairline);
+      padding: 11px 16px 11px 0;
       border-bottom: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
     }
+    td:first-child { color: var(--ink-primary); }
+    tbody tr { transition: background-color 120ms ease; }
+    tbody tr:hover { background: var(--bg-surface); }
+    td code { background: none; padding: 0; font-size: 12.5px; overflow-wrap: break-word; }
+    .tbl-approval { table-layout: fixed; min-width: 640px; }
+    .tbl-approval th:first-child,
+    .tbl-approval td:first-child { width: 156px; white-space: nowrap; }
+    .tbl-approval th:last-child,
+    .tbl-approval td:last-child { width: 220px; }
+    .tbl-approval td:nth-child(2) { overflow-wrap: anywhere; }
+    .tbl-hooks th:first-child,
+    .tbl-hooks td:first-child,
+    .tbl-hooks th:nth-child(4),
+    .tbl-hooks td:nth-child(4) { white-space: nowrap; }
+    .tbl-hooks td:nth-child(2) { min-width: 240px; }
+    .tbl-hooks td:nth-child(3) { min-width: 200px; }
+    .tbl-hooks td:nth-child(5) { min-width: 210px; }
 
+    /* ---------- Drawers ---------- */
+    details.drawer { border-bottom: 1px solid var(--border-hairline); }
+    details.drawer:first-of-type { border-top: 1px solid var(--rule); }
     details.drawer summary {
-      padding: 14px 4px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 15px;
+      list-style: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      list-style: none;
+      gap: 16px;
+      padding: 14px 0;
+      font-size: 15px;
+      font-weight: 500;
       color: var(--ink-primary);
+      cursor: pointer;
     }
-
     details.drawer summary::-webkit-details-marker { display: none; }
     details.drawer summary::after {
-      content: "+ 展开";
+      content: "+";
+      flex: none;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
       font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--accent-primary);
-      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink-secondary);
     }
-    details.drawer[open] summary::after {
-      content: "- 收起";
-      color: var(--ink-muted);
-    }
+    details.drawer summary:hover::after { border-color: var(--ink-primary); color: var(--ink-primary); }
+    details.drawer[open] summary::after { content: "\2212"; background: var(--ink-primary); border-color: var(--ink-primary); color: var(--bg-page); }
+    .drawer-inner { padding: 4px 0 24px; }
 
-    .drawer-inner { padding: 4px 0 20px; }
-
-    .skill-cols {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-    }
-
+    .skill-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px; }
     .skill-col h4 {
-      margin: 0 0 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-hairline);
-      font-size: 15px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--ink-primary);
-      font-family: var(--font-sans);
     }
-
-    .skill-col .count {
-      font-family: var(--font-mono);
-      color: var(--ink-muted);
-      font-weight: 400;
-    }
-
+    .skill-col .count { float: right; color: var(--ink-muted); font-weight: 400; }
     .skill-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .skill-pill { display: inline-block; padding: 1px 8px; border: 1px solid var(--border-hairline); font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary); }
 
-    .skill-pill {
+    /* ---------- Scenarios ---------- */
+    .scenario-item { max-width: 70ch; }
+    .scenario-item h3 { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border-hairline); }
+    .scenario-item h4 {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      color: var(--ink-primary);
+      margin: 14px 0 8px;
+    }
+    .scenario-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .scenario-meta span {
       padding: 2px 8px;
-      background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
-      border-radius: 3px;
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       color: var(--ink-secondary);
     }
 
-    .scenario-item {
-      max-width: 68ch;
-      padding: 20px 0;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    .scenario-item:last-of-type { border-bottom: none; }
-    .scenario-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin: 8px 0 12px;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--ink-muted);
-    }
-
-    /* AGENTS.md Budget & Rendered Markdown Viewer */
-    .budget-bar {
-      max-width: 920px;
-      margin: 16px 0 24px;
-      padding: 14px 18px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-    }
+    /* ---------- AGENTS.md budget + viewer ---------- */
+    .budget-bar { max-width: 760px; margin: 16px 0 8px; }
     .budget-top {
       display: flex;
       justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--ink-secondary);
+      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
     }
+    .budget-top code { background: none; padding: 0; }
     .budget-track {
-      height: 8px;
-      background: var(--border-hairline);
-      border-radius: 4px;
-      overflow: hidden;
+      height: 12px;
+      border: 1px solid var(--rule);
+      background-color: var(--bg-elevated);
+      background-image: linear-gradient(to right, var(--border-hairline) 1px, transparent 1px);
+      background-size: 10% 100%;
     }
-    .budget-fill {
-      height: 100%;
-      background: var(--sem-gate);
-    }
+    .budget-fill { height: 100%; background: var(--ink-primary); }
 
-    .source-viewer {
-      max-width: 920px;
-      border: 1px solid var(--border-hairline);
-      border-radius: 4px;
-      background: var(--bg-elevated);
-      overflow: hidden;
-    }
+    .source-viewer { min-width: 0; max-width: 100%; border: 1px solid var(--border-strong); margin: 16px 0; background: var(--bg-elevated); }
     .source-head {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 10px 18px;
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border-hairline);
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 10px 8px 14px;
+      border-bottom: 1px solid var(--border-strong);
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 12px;
       color: var(--ink-secondary);
     }
     .source-body {
-      max-height: 540px;
-      overflow-y: auto;
+      position: relative;
+      max-height: 560px;
+      overflow: hidden;
       padding: 24px 28px;
     }
-    .source-body.expanded {
-      max-height: none;
+    .source-body::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 96px;
+      background: linear-gradient(to bottom, transparent, var(--bg-elevated));
+      pointer-events: none;
     }
+    .source-body.expanded { max-height: none; }
+    .source-body.expanded::after { display: none; }
+    .source-viewer .raw-pre { display: none; }
+    .source-viewer.show-raw .raw-pre { display: block; }
+    .source-viewer.show-raw .md-rendered { display: none; }
 
-    /* Rendered Markdown Styles inside AGENTS.md Viewer */
-    .md-rendered .md-h1 {
-      font-family: var(--font-serif);
-      font-size: 24px;
-      font-weight: 600;
-      margin: 0 0 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-hairline);
-      color: var(--ink-primary);
-    }
-    .md-rendered .md-h2 {
-      font-family: var(--font-serif);
-      font-size: 19px;
-      font-weight: 600;
-      margin: 26px 0 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border-hairline);
-      color: var(--accent-primary);
-    }
-    .md-rendered .md-h3 {
-      font-size: 15px;
-      font-weight: 600;
-      margin: 18px 0 8px;
-      color: var(--ink-primary);
-    }
-    .md-rendered .md-quote {
-      margin: 12px 0 18px;
-      padding: 10px 16px;
-      background: var(--bg-surface);
-      border-left: 3px solid var(--accent-secondary);
-      font-size: 15px;
-      color: var(--ink-secondary);
-    }
-    .md-rendered .md-p {
-      font-size: 15.5px;
-      margin: 0 0 12px;
-      color: var(--ink-primary);
-    }
-    .md-rendered .md-list {
-      margin: 0 0 14px;
-      padding-left: 22px;
-      font-size: 15.5px;
-    }
-    .md-rendered .md-list li {
-      margin-bottom: 6px;
-    }
-    .md-rendered .md-table {
-      margin: 14px 0 18px;
-    }
-    .md-rendered .md-table table {
-      font-size: 14.5px;
-    }
+    .md-rendered { max-width: 76ch; font-size: 15px; }
+    .md-rendered .md-h1 { font-size: 22px; font-weight: 600; margin: 4px 0 14px; }
+    .md-rendered .md-h2 { font-size: 17px; font-weight: 600; margin: 32px 0 10px; padding-top: 14px; border-top: 1px solid var(--border-hairline); }
+    .md-rendered .md-h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
+    .md-rendered .md-quote { margin: 12px 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--border-strong); color: var(--ink-secondary); }
+    .md-rendered .md-p { margin: 0 0 12px; color: var(--ink-secondary); }
+    .md-rendered .md-list { margin: 0 0 14px; padding-left: 22px; color: var(--ink-secondary); }
+    .md-rendered .md-list li { margin: 3px 0; }
+    .md-rendered .md-table { margin: 14px 0 18px; }
+    .md-rendered .md-table table { font-size: 13.5px; }
 
     .raw-pre {
-      display: none;
       margin: 0;
-      padding: 0;
       font-family: var(--font-mono);
-      font-size: 15px;
-      line-height: 1.6;
+      font-size: 12.5px;
+      line-height: 1.65;
       white-space: pre-wrap;
-      word-break: break-word;
+      overflow-wrap: anywhere;
       color: var(--ink-primary);
     }
+    .raw-pre code { background: none; padding: 0; font-size: inherit; }
 
-    .source-viewer.show-raw .md-rendered { display: none; }
-    .source-viewer.show-raw .raw-pre { display: block; }
+    /* ---------- Narrative v2 Blocks (Summary / Background / Problems / Solutions / Evidence) ---------- */
+    .summary-lead {
+      font-size: 18px;
+      line-height: 1.6;
+      font-weight: 500;
+      color: var(--ink-primary);
+      max-width: 68ch;
+      margin: 0 0 24px;
+      text-wrap: pretty;
+    }
 
-    footer {
-      max-width: 920px;
-      margin-top: 72px;
-      padding-top: 24px;
+    .highlight-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 2px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      margin: 20px 0 24px;
+    }
+    .highlight-card {
+      padding: 18px 20px 18px 0;
+      border-left: 1px solid var(--border-hairline);
+      min-width: 0;
+    }
+    .highlight-card + .highlight-card { padding-left: 20px; }
+    .highlight-card:first-child { border-left: 0; }
+    .highlight-val {
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 2.2vw, 30px);
+      font-weight: 500;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .highlight-lbl { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--ink-primary); }
+    .highlight-note { margin-top: 4px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted); }
+
+    .audience-list {
+      list-style: none;
+      margin: 0 0 24px;
+      padding: 0;
       border-top: 1px solid var(--border-hairline);
+      max-width: 72ch;
+    }
+    .audience-list li {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+    }
+    .audience-idx {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--signal);
+      padding-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-nav {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--rule);
+      border-left: 1px solid var(--border-hairline);
+      margin: 20px 0 28px;
+    }
+    .risk-card {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      min-width: 0;
+    }
+    .risk-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .risk-id {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--signal);
+    }
+    .risk-title { font-size: 15.5px; font-weight: 600; color: var(--ink-primary); }
+    .risk-card p { font-size: 14px; line-height: 1.6; color: var(--ink-secondary); margin: 0 0 8px; }
+    .risk-card p:last-child { margin-bottom: 0; }
+    .risk-k {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: var(--ink-muted);
+      margin-right: 6px;
+    }
+
+    .problem-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .problem-card {
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--rule);
+      background: var(--bg-elevated);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      scroll-margin-top: calc(var(--mast-h) + 20px);
+    }
+    .problem-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .problem-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--signal);
+    }
+    .problem-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink-primary);
+      margin: 0 0 12px;
+    }
+    .problem-dl { margin: 0; flex: 1; }
+    .problem-dl > div {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 10px;
+      padding: 7px 0;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .problem-dl dt {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding-top: 2px;
+    }
+    .problem-dl dd { margin: 0; color: var(--ink-secondary); overflow-wrap: break-word; }
+    .problem-foot {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .problem-foot a {
+      text-decoration: none;
+      color: var(--ink-primary);
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .problem-foot a:hover { color: var(--signal); border-bottom-color: var(--signal); }
+
+    .sol-list {
+      border-top: 2px solid var(--rule);
+      margin: 20px 0;
+    }
+    .sol-card {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      scroll-margin-top: calc(var(--mast-h) + 20px);
+    }
+    .sol-left { min-width: 0; }
+    .sol-pid {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--signal);
+      text-decoration: none;
+      margin-bottom: 6px;
+    }
+    .sol-pid:hover { text-decoration: underline; }
+    .sol-title { font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--ink-primary); }
+    .sol-right { min-width: 0; }
+    .sol-approach { font-size: 14.5px; line-height: 1.65; color: var(--ink-secondary); margin: 0 0 12px; }
+    .mech-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      text-decoration: none;
+      color: var(--ink-primary);
+      background: var(--bg-elevated);
+    }
+    .chip:hover { border-color: var(--ink-primary); }
+    .chip-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
+    .chip-hook { border-color: var(--sem-gate); color: var(--sem-gate); background: var(--gate-bg); }
+    .chip-check { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+    .chip-receipt { border-color: var(--signal); color: var(--signal); background: var(--break-bg); }
+    .chip-script { border-color: var(--border-hairline); color: var(--ink-secondary); background: var(--bg-surface); }
+    .sol-ev {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .ev-ref {
+      color: var(--ink-primary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .ev-ref:hover { color: var(--signal); border-bottom-color: var(--signal); }
+
+    .ev-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0 12px;
+    }
+    .ev-row.is-hidden { display: none; }
+    .ev-row { scroll-margin-top: calc(var(--mast-h) + 20px); }
+    .tbl-ev th:first-child, .tbl-ev td:first-child { width: 76px; white-space: nowrap; }
+    .tbl-ev th:nth-child(2), .tbl-ev td:nth-child(2) { width: 120px; }
+    .tbl-ev th:nth-child(3), .tbl-ev td:nth-child(3) { width: 220px; }
+
+    /* ---------- Colophon ---------- */
+    footer.colophon {
+      margin-top: 112px;
+      border-top: 2px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    footer.colophon > div { padding: 14px 16px 0 0; display: flex; flex-direction: column; gap: 4px; }
+    footer.colophon .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
+    footer.colophon a { text-decoration: underline; text-underline-offset: 3px; }
+    footer.colophon a:hover { color: var(--signal); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1360px) {
+      .stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .stat-cell:nth-child(4n + 1) { border-left: 0; padding-left: 0; }
+      .stat-cell:nth-child(n + 5) { border-top: 1px solid var(--border-hairline); }
+    }
+
+    @media (max-width: 1200px) {
+      section.sec { grid-template-columns: minmax(0, 1fr); }
+      .sec-rail { position: static; display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+      .sec-idx { font-size: 32px; }
+      .sec-label { margin-top: 0; }
+      .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .hero-meta { max-width: 520px; }
+      .sol-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    }
+
+    @media (max-width: 900px) {
+      .highlight-strip, .risk-grid, .problem-grid { grid-template-columns: minmax(0, 1fr); }
+      .highlight-card { border-left: 0; padding-left: 0; border-top: 1px solid var(--border-hairline); }
+      .highlight-card:first-child { border-top: 0; }
+      .highlight-card + .highlight-card { padding-left: 0; }
     }
 
     @media (max-width: 1024px) {
-      .masthead { padding: 12px 20px; }
-      .mobile-toc-btn { display: inline-block; }
-      .shell {
-        grid-template-columns: 1fr;
-        padding: 32px 20px 64px;
-        gap: 0;
-      }
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .article { border-left: 0; padding: 40px 28px 80px; }
+      .mobile-toc-btn { display: inline-flex; }
       .toc {
-        display: none;
         position: fixed;
-        top: 53px;
+        top: var(--mast-h);
         left: 0;
-        right: 0;
         bottom: 0;
-        max-height: none;
-        background: var(--bg-page);
+        width: min(320px, 86vw);
+        height: auto;
         z-index: 850;
-        padding: 24px 20px;
+        background: var(--bg-page);
+        border-right: 1px solid var(--rule);
+        transform: translateX(-100%);
+        transition: transform 150ms ease;
       }
-      .toc.open { display: block; }
-      .toc-group .toc-sublist { display: block; }
-      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stat-cell:nth-child(3) { padding-left: 0; border-left: none; border-top: 1px solid var(--border-hairline); }
-      .stat-cell:nth-child(4) { border-top: 1px solid var(--border-hairline); }
-      .skill-cols { grid-template-columns: 1fr; }
+      .toc.open { transform: none; }
+      .toc .toc-sublist { display: block; }
     }
 
-    @media (max-width: 520px) {
-      .stat-strip { grid-template-columns: 1fr; }
-      .stat-cell + .stat-cell { padding-left: 0; border-left: none; border-top: 1px solid var(--border-hairline); }
+    @media (max-width: 640px) {
+      .masthead { padding: 0 12px; gap: 8px; }
+      .masthead-left { gap: 8px; }
+      .masthead-brand { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+      .masthead-doc, .masthead-rev { display: none; }
+      .btn-ghost { padding: 0 8px; font-size: 11.5px; }
+      .btn-icon { width: 30px; padding: 0; }
+      .article { padding: 28px 18px 64px; }
+      .plate-body { padding: 12px; }
+      table { font-size: 13px; }
+      th, td { padding: 9px 10px 9px 0; }
+      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-cell { border-left: 0; padding-left: 0; }
+      .stat-cell:nth-child(even) { border-left: 1px solid var(--border-hairline); padding-left: 14px; }
+      .stat-cell:nth-child(n + 3) { border-top: 1px solid var(--border-hairline); }
+      section.sec { margin-top: 64px; }
+      footer.colophon { grid-template-columns: minmax(0, 1fr); }
+      .source-body { padding: 18px 16px; }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+
+    @media print {
+      .masthead, .toc, #progress-bar, .seg-group, .source-head { display: none !important; }
+      .shell { display: block; }
+      .article { border: 0; padding: 0; }
+      .sec-rail { position: static; }
+      .source-body { max-height: none; }
+      .source-body::after { display: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -892,90 +1127,496 @@
 
   <header class="masthead">
     <div class="masthead-left">
+      <span class="masthead-mark">AFV2</span>
       <span class="masthead-brand">agent-framework-v2</span>
-      <span class="masthead-rev">rev b5591fb</span>
+      <span class="masthead-doc">治理架构工程白皮书</span>
+      <span class="masthead-rev">rev d287fc5</span>
     </div>
     <div class="masthead-actions">
-      <a class="btn-ghost" href="archive/" style="text-decoration:none;" title="查看历史里程碑版本">历史归档</a>
+      <a class="btn-ghost" href="archive/" title="查看历史里程碑版本">历史归档</a>
       <button class="btn-ghost btn-icon" id="theme-toggle" type="button" aria-label="切换深色模式" title="切换深色模式"></button>
-      <button class="btn-ghost mobile-toc-btn" id="mobile-toc-toggle" type="button" aria-expanded="false">目录</button>
+      <button class="btn-ghost mobile-toc-btn" id="mobile-toc-toggle" type="button" aria-expanded="false" aria-controls="toc">目录</button>
     </div>
   </header>
 
   <div class="shell">
+    <!-- Left Sticky Auto-Expanding 3-Level TOC -->
+    <aside class="toc" id="toc">
+      <div class="toc-caption">Contents</div>
+      <nav aria-label="白皮书三级目录">
+        <ul class="toc-groups" id="toc-groups"></ul>
+      </nav>
+      <div class="toc-footnote">
+        <div>构建基线: d287fc5</div>
+        <div>生成时间: 2026-11-30 02:22</div>
+        <div>脚本数: 21 个工具</div>
+      </div>
+    </aside>
     <main class="article">
       <header class="hero">
-        <div class="hero-kicker">Architecture Whitepaper · Full Technical Deep-Dive</div>
-        <h1>面向 Agent 工作区的分层治理架构</h1>
-        <p class="hero-standfirst">
-          大多数工作区规则只是“放在仓库里的 Markdown 文本”。本文基于 <code>mlgbz511/agent-framework-v2</code> 源码、运行时 Hooks 配置与自检脚本实时构建，完整展开 8 层运行时载体、13 条工程断点、4 组运行时 Hook、21 个自动化脚本与渲染版 <code>AGENTS.md</code> 全文。
-        </p>
+        <div class="hero-grid">
+          <div class="hero-main">
+            <div class="hero-kicker">AFV2-WP · Architecture Whitepaper · Problem to Evidence</div>
+            <h1>面向 Agent 工作区的<br />分层治理架构</h1>
+            <p class="hero-standfirst">
+              为什么写了规则文档，AI 编程助手还是会越权删文件、删断言伪造测试通过或绕过提交流程？本文基于 <code>mlgbz511/agent-framework-v2</code> 源码与实测结果实时构建，依次回答「为什么要做」「解决了哪些问题」「靠什么机制拦住」与「实测证据在哪」，并将 8 层运行时拓扑与 <code>AGENTS.md</code> 全文收束于技术附录。
+            </p>
+          </div>
+          <dl class="hero-meta" aria-label="文档元数据">
+            <div><dt>Document</dt><dd>AFV2-WP · Schema v2</dd></div>
+            <div><dt>Revision</dt><dd>d287fc5</dd></div>
+            <div><dt>Generated</dt><dd>2026-11-30 02:22</dd></div>
+            <div><dt>Entry</dt><dd>AGENTS.md · 10,565 B</dd></div>
+            <div><dt>Budget</dt><dd>16.1% / 65,536 B</dd></div>
+            <div><dt>Pipelines</dt><dd>1 CI workflows</dd></div>
+          </dl>
+        </div>
 
-        <div class="stat-strip">
-          <div class="stat-cell">
-            <div class="stat-num">8 层 / 13 断点</div>
-            <div class="stat-label">运行时治理栈</div>
-            <div class="stat-note">asar 取证 + 规格校验</div>
-          </div>
-          <div class="stat-cell">
-            <div class="stat-num">21 类 / 5 类</div>
-            <div class="stat-label">静态检查 / 审批收据</div>
-            <div class="stat-note">checker + approval_gate</div>
-          </div>
-          <div class="stat-cell">
-            <div class="stat-num">12 规则 / 4 技能</div>
-            <div class="stat-label">专项规则 / 自动发现</div>
-            <div class="stat-note">4 组运行时 Hook 绑定</div>
-          </div>
-          <div class="stat-cell">
-            <div class="stat-num">21 脚本 / 1 CI</div>
-            <div class="stat-label">自动化工具与流水线</div>
-            <div class="stat-note">AGENTS.md 占 10,565 B</div>
-          </div>
+        <div class="stat-strip" aria-label="关键指标">
+          <div class="stat-cell"><div class="stat-num">7/7</div><div class="stat-label">核心问题已闭环</div><div class="stat-note">WHITEPAPER_DRIFT</div></div>
+          <div class="stat-cell"><div class="stat-num">10</div><div class="stat-label">可核验证据项</div><div class="stat-note">实测与回归</div></div>
+          <div class="stat-cell"><div class="stat-num">21</div><div class="stat-label">静态检查项</div><div class="stat-note">checker --strict</div></div>
+          <div class="stat-cell"><div class="stat-num">4</div><div class="stat-label">运行时 Hook</div><div class="stat-note">hooks.json</div></div>
+          <div class="stat-cell"><div class="stat-num">5</div><div class="stat-label">审批收据类别</div><div class="stat-note">approval_gate</div></div>
+          <div class="stat-cell"><div class="stat-num">12</div><div class="stat-label">专项规则</div><div class="stat-note">.agents/rules</div></div>
+          <div class="stat-cell"><div class="stat-num">21</div><div class="stat-label">治理脚本</div><div class="stat-note">Python · 零依赖</div></div>
+          <div class="stat-cell"><div class="stat-num">5/13</div><div class="stat-label">未闭合已知边界</div><div class="stat-note is-signal">诚实标注 open</div></div>
         </div>
       </header>
 
-      <!-- 00 -->
-      <section id="sec-0">
-        <div class="sec-num">00 // CORE THESIS</div>
-        <h2 id="h-sec-0" data-toc-level="1" data-toc-num="00" data-toc-label="为什么文档规则会失效">为什么“文档规则”在运行时经常失效</h2>
-        <div class="prose">
-          <p>
-            团队习惯在仓库里堆砌大量 <code>rules/</code>、<code>modes/</code> 与配置文件，默认 Agent 会自动读取并遵守它们。<code>agent-framework-v2</code> 通过对 DSH 运行时（asar）的源码取证得出一个反直觉结论：<strong>工作区里看起来存在的文件，绝大多数在运行时根本不会被自动注入。</strong>
-          </p>
-          <h3 id="h-0-native-channels" data-toc-level="2" data-toc-label="两条原生注入通道">真正生效的两条原生通道</h3>
-          <p>
-            真正进入上下文的只有两条原生通道：一是由 <code>dsh-agent-instructions</code> 按目录层级注入的 <code>AGENTS.md</code> / <code>CLAUDE.md</code> 指令链；二是由 <code>skill-filesystem</code> 扫描 6 个文件系统根后渲染进 System Prompt 的 <code>SKILL.md</code>。至于 <code>.agents/rules/*</code> 与工作区 <code>.agents/mcp_config.json</code>，消费者不会自动读取它们。
-          </p>
-          <div class="note-block">
-            <div class="note-title">设计第一原则：不以文档宣称代替机制强制</div>
-            <p>
-              框架将所有约束严格区分为<strong>确定性门禁（Deterministic Gate）</strong>与<strong>指令层自律（Instruction-level）</strong>。未接入 Hook、MCP 网关或静态检查脚本的条款，都在架构图与评测台账中诚实标注为“已知缺口”。
-            </p>
-          </div>
+      <!-- 00: Executive Summary -->
+      <section id="sec-0" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">00</div><div class="sec-label">EXECUTIVE SUMMARY</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-0" data-toc-level="1" data-toc-num="00" data-toc-label="摘要与核心结论">摘要：用机制替代口头约定</h2>
+        <p class="summary-lead">把写在 Markdown 里的“团队口头约定”，升级为运行时可拦截、提交前可验真、跨仓库可冷启动的确定性治理架构。</p>
+
+        <div class="highlight-strip" aria-label="核心结论概览">
+          <div class="highlight-card"><div class="highlight-val">7 / 7</div><div class="highlight-lbl">核心风险域闭环覆盖</div><div class="highlight-note">全部绑定至 Hook、静态检查或收据门禁</div></div>
+          <div class="highlight-card"><div class="highlight-val">4 组 Hooks + 21 项检查</div><div class="highlight-lbl">运行时与提交前双防线</div><div class="highlight-note">机制强制优先于文档自律</div></div>
+          <div class="highlight-card"><div class="highlight-val">11/11 + 4/4 + 3/3</div><div class="highlight-lbl">仓内与导出多维实测</div><div class="highlight-note">Hooks 集成 · 固定回归 · 密封评测</div></div>
+        </div>
+
+        <h3 id="h-0-audience" data-toc-level="2" data-toc-label="适用对象与阅读导航">适用对象与阅读导航</h3>
+        <ul class="audience-list">
+          <li><span class="audience-idx">01</span><span>希望给 AI 编程助手加装安全护栏与测试门禁的工程团队与独立开发者</span></li>
+          <li><span class="audience-idx">02</span><span>需要将多仓治理规范标准化、可一键冷启动与公开分发的模板维护者</span></li>
+          <li><span class="audience-idx">03</span><span>关注 Agent 行为边界、审计可追溯性与真实证据链的工程评审人员</span></li>
+        </ul>
+        <div class="quick-nav" aria-label="快速跳转">
+          <a class="btn-ghost" href="#sec-1">01 为什么文档不够</a>
+          <a class="btn-ghost" href="#sec-2">02 7 类问题清单</a>
+          <a class="btn-ghost" href="#sec-3">03 机制映射</a>
+          <a class="btn-ghost" href="#sec-4">04 10 条实测证据</a>
+          <a class="btn-ghost" href="#sec-appendix">A0 技术附录</a>
+        </div>
         </div>
       </section>
 
-      <!-- 01 -->
-      <section id="sec-1">
-        <div class="sec-num">01 // RUNTIME STACK &amp; BREAKPOINTS</div>
-        <h2 id="h-sec-1" data-toc-level="1" data-toc-num="01" data-toc-label="8 层运行时与 13 条断点">8 层运行时加载真相与 13 条已知断点</h2>
+      <!-- 01: Background -->
+      <section id="sec-1" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">01</div><div class="sec-label">BACKGROUND</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-1" data-toc-level="1" data-toc-num="01" data-toc-label="任务背景与失效根因">任务背景：为什么只靠文档规则不够</h2>
+        <div class="prose">
+          <p>团队引入 AI 编程助手后，往往会在仓库里堆砌大量规则文档、模式说明与示例配置，默认模型每次都会自动读取并遵守。但在实际工程里，这种“靠文档自律”的治理方式几乎必然在高频迭代中失效。</p>
+          <p>通过对运行时载体的源码取证我们确认：工作区里绝大多数规则文件根本不会被原生自动注入上下文——真正自动生效的只有按目录层级注入的 AGENTS.md / CLAUDE.md 指令链，以及按固定深度扫描的 SKILL.md 技能目录。更关键的是，即便规则被模型看见，在长对话上下文稀释、测试修复受挫或并发工具调用时，单靠文字叮嘱无法阻止越权操作。</p>
+        </div>
+
+        <h3 id="h-1-risks" data-toc-level="2" data-toc-label="四类典型工程风险">Agent 工作区的四类真实风险场景</h3>
+        <div class="risk-grid">
+          <div class="risk-card"><div class="risk-head"><span class="risk-id">R1</span><span class="risk-title">危险操作与敏感路径越界</span></div><p><span class="risk-k">现象</span>模型在排障或清理时用 Shell / PowerShell 别名（如 pwsh、Remove-Item）执行递归强删，或直接读取 .env、私钥与本地 MCP 配置文件。</p><p><span class="risk-k">后果</span>工作区外文件被误删、本地密钥或配置文件内容进入模型上下文并存在外泄风险。</p></div>
+          <div class="risk-card"><div class="risk-head"><span class="risk-id">R2</span><span class="risk-title">未验证改码与测试“伪通过”</span></div><p><span class="risk-k">现象</span>改完源码后跳过测试直接结束回合，或在遇到报错时悄悄删掉断言、整文件覆写空测试、添加 skip 标记来换取全绿结果。</p><p><span class="risk-k">后果</span>缺陷被掩盖并合入主干，会话结束后需要人工重新排查测试真实性。</p></div>
+          <div class="risk-card"><div class="risk-head"><span class="risk-id">R3</span><span class="risk-title">未经审批篡改规则与裸 Git 推送</span></div><p><span class="risk-k">现象</span>模型自行放宽测试或门禁脚本、批量删除多个文件并尝试自己充当审批人签发收据，或绕过受控网关直接执行裸 git commit / push。</p><p><span class="risk-k">后果</span>治理防线在关键时刻形同虚设，明文凭据或 &gt;50MB 大文件被直接推向远程仓库。</p></div>
+          <div class="risk-card"><div class="risk-head"><span class="risk-id">R4</span><span class="risk-title">规则膨胀、多仓脱节与冷启动失真</span></div><p><span class="risk-k">现象</span>文档越写越长挤占上下文预算，私有环境路径随模板导出泄漏，新工作区初始化后门禁未真正生效却返回退出码 0。</p><p><span class="risk-k">后果</span>公开模板不可直接复用、白皮书与代码实现静默脱节，团队失去对治理状态的信任。</p></div>
+        </div>
+
+        <div class="note-block">
+          <div class="note-title">设计第一原则：不以文档宣称代替机制强制</div>
+          <p>框架将所有约束严格区分为「确定性门禁（Hook / 静态检查 / 审批收据 / Git 网关）」与「指令层自律」。凡是尚未接入确定性拦截的条款，不在白皮书里粉饰为已解决，而是统一标注为公开的已知边界。</p>
+        </div>
+        </div>
+      </section>
+
+      <!-- 02: Problem Catalog -->
+      <section id="sec-2" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">02</div><div class="sec-label">PROBLEM CATALOG</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-2" data-toc-level="1" data-toc-num="02" data-toc-label="核心问题清单">问题清单：7 类高频失效与安全漏洞</h2>
+        <div class="prose">
+          <p>
+            每一张卡片对应一类真实治理痛点（现象 &rarr; 风险 &rarr; 影响）。点击卡片右下角可直接定位该问题由哪些确定性机制拦截与闭合。
+          </p>
+        </div>
+        <div class="problem-grid">
+          <article class="problem-card" id="prob-P1">
+            <div class="problem-head"><span class="problem-id">P1</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">文档规则静默失效与上下文预算膨胀</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>仓库存在大量规则文件与模式说明，但运行时未被注入上下文；入口文件随迭代膨胀，稀释关键约束并吞掉有效上下文窗口。</dd></div>
+              <div><dt>风险</dt><dd>团队误以为“写了规则就生效”，规则之间互相冲突或存在断链引用却无人察觉。</dd></div>
+              <div><dt>影响</dt><dd>高频开发回合中约束遵循率下降，上下文被重复套话长期占用。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P1">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P2">
+            <div class="problem-head"><span class="problem-id">P2</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">危险 Shell/PowerShell 命令与敏感路径读取</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>Agent 通过 Bash、PowerShell 或 pwsh 别名执行破坏性删除，或使用 Read / Grep / 脚本读取 .env、SSH 私钥及本地凭据配置文件。</dd></div>
+              <div><dt>风险</dt><dd>仅拦截 Bash 字符串容易被 PowerShell / pwsh 等别名或文件读取工具轻松绕过。</dd></div>
+              <div><dt>影响</dt><dd>破坏宿主机或工作区文件，真实密钥或敏感配置暴露给上下文或日志。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P2">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P3">
+            <div class="problem-head"><span class="problem-id">P3</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">未经批准退出 Plan Mode 或未验证改码即结束回合</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>Agent 在规划被拒后未经用户同意强行退出 Plan Mode，或修改业务代码后未重跑验证（或在大量失败命令洪泛挤出事件窗口后）直接结束回合。</dd></div>
+              <div><dt>风险</dt><dd>长会话事件滚动丢弃早期 edit 记录，或工具名大小写差异（ExitPlanMode / exit_plan_mode）导致门禁漏判。</dd></div>
+              <div><dt>影响</dt><dd>未测试的代码被当成已完成交付，或未定稿方案被擅自执行。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P3">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P4">
+            <div class="problem-head"><span class="problem-id">P4</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">静默削弱测试制造“伪通过”与并发状态竞态</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>模型在测试失败时局部删除断言、加 skip 装饰器或用 Write 整文件覆写成空测试；多子进程同时回调 Hook 时可能破坏状态文件。</dd></div>
+              <div><dt>风险</dt><dd>表面测试全绿但真实覆盖率归零；并发写入导致事件序列号丢失或锁残留。</dd></div>
+              <div><dt>影响</dt><dd>缺陷逃逸到后续集成阶段，会话状态损坏导致误放行。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P4">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P5">
+            <div class="problem-head"><span class="problem-id">P5</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">未授权改动核心规则、批量删文件或 AI 自签审批</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>修改 AGENTS.md、核心规则或门禁脚本，或一次删除 &gt;=2 个文件，却缺失人类签发的审批收据；或提交伪造日期/AI 署名的收据、同 basename 跨目录误删。</dd></div>
+              <div><dt>风险</dt><dd>通过 git add/mv 改名、暂存后删工作树或自签收据绕过保护边界。</dd></div>
+              <div><dt>影响</dt><dd>核心防线被静默篡改，高危删除无法追溯或回滚。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：1 项</span><a href="#sol-P5">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P6">
+            <div class="problem-head"><span class="problem-id">P6</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">裸 Git 写入、明文凭据/大文件入库与双门禁不对称</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>Agent 尝试直接执行裸 git commit/push，或仓库工作树遗留明文 API Key 与超过 50 MB 的二进制文件；本地 Hook 与远程网关检查口径不一致。</dd></div>
+              <div><dt>风险</dt><dd>凭据与大文件一旦写入提交历史难以彻底清除，单独注释占位也能蒙混过简陋的文本检测。</dd></div>
+              <div><dt>影响</dt><dd>仓库凭据泄漏或远程推送受阻，本地拦截与网关拦截出现旁路。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P6">查看应对机制 &rarr;</a></div>
+          </article>
+          <article class="problem-card" id="prob-P7">
+            <div class="problem-head"><span class="problem-id">P7</span><span class="tag tag-gate">已闭环 / solved</span></div>
+            <div class="problem-title">私有信息泄漏、白皮书脱节与冷启动静默吞错</div>
+            <dl class="problem-dl">
+              <div><dt>现象</dt><dd>向公开模板仓导出快照时残留本机路径/私有历史，Windows 与 Linux 换行差异导致技能 payload 哈希漂移，新工作区初始化失败却被脚本静默吞掉退出码。</dd></div>
+              <div><dt>风险</dt><dd>公开分发泄漏敏感环境信息，白皮书继续展示过期架构图，用户误以为初始化已成功。</dd></div>
+              <div><dt>影响</dt><dd>模板仓可信度受损，文档与源码长期脱节。</dd></div>
+            </dl>
+            <div class="problem-foot"><span>验证条目：2 项</span><a href="#sol-P7">查看应对机制 &rarr;</a></div>
+          </article>
+        </div>
+        </div>
+      </section>
+
+      <!-- 03: Solution Mapping -->
+      <section id="sec-3" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">03</div><div class="sec-label">SOLUTION MAPPING</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-3" data-toc-level="1" data-toc-num="03" data-toc-label="解决方式与机制映射">解决方式：问题到机制的逐一映射</h2>
+        <div class="prose">
+          <p>
+            不让读者自己拼凑规则。下方按 <code>P1</code>–<code>P7</code> 逐一映射至真实存在的运行时 Hook、静态检查项、审批收据类别或工具脚本；<code>check_governance.py --strict</code> 会校验每一条映射引用，机制一旦改名或移除即刻阻断。
+          </p>
+        </div>
+        <div class="sol-list">
+          <div class="sol-card" id="sol-P1">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P1">P1 &uarr;</a>
+              <div class="sol-title">文档规则静默失效与上下文预算膨胀</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">收口单一原生入口 AGENTS.md 索引表（显式声明「读当」按需触发），将工作流程下沉至按需加载技能 task-modes；由静态检查强制校验元数据、去重、断链与上下文 token 预算阈值。</p>
+              <div class="mech-chips"><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>INDEX_COVERAGE</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>INDEX_TRIGGER</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>RULE_META</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>SKILL_META</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>DEAD_REF</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>DUP_NORM</a><span class="chip chip-script">AGENTS.md</span><span class="chip chip-script">task-modes SKILL.md</span><span class="chip chip-script">check_governance.py</span><span class="chip chip-script">report_context_budget.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-01">EV-01</a> <a class="ev-ref" href="#ev-EV-02">EV-02</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P2">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P2">P2 &uarr;</a>
+              <div class="sol-title">危险 Shell/PowerShell 命令与敏感路径读取</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">在 PreToolUse 统一匹配 Bash / PowerShell / pwsh / Read / Grep / Edit / Write 工具别名，确定性阻断危险删除与敏感路径（同时放行 .env.example、公钥等安全样本）；配合 scan_evidence 对日志做凭据特征扫描。</p>
+              <div class="mech-chips"><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PreToolUse</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>SECRETS</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>CRED_ENTRY</a><span class="chip chip-script">pre_tool_guard.py</span><span class="chip chip-script">scan_evidence.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-03">EV-03</a> <a class="ev-ref" href="#ev-EV-04">EV-04</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P3">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P3">P3 &uarr;</a>
+              <div class="sol-title">未经批准退出 Plan Mode 或未验证改码即结束回合</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">在 PreToolUse 持久化校验 Plan Mode 批准状态；在 PostToolUse 记录 stepIdx 与因果序列，事件窗口自动钉住最新 code_edit 与通过测试不被洪泛驱逐；在 Stop 门禁与 events-only 兼容路径双重核验并配安全刹车防死循环。</p>
+              <div class="mech-chips"><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PreToolUse</a><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PostToolUse</a><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>Stop</a><span class="chip chip-script">pre_tool_guard.py</span><span class="chip chip-script">post_tool_use.py</span><span class="chip chip-script">stop_gate.py</span><span class="chip chip-script">session_state.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-03">EV-03</a> <a class="ev-ref" href="#ev-EV-05">EV-05</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P4">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P4">P4 &uarr;</a>
+              <div class="sol-title">静默削弱测试制造“伪通过”与并发状态竞态</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">PreToolUse 预先捕获测试基线，PostToolUse（含全量 Write 覆写检测）对比断言数与 skip 增量，若无用户显式豁免则经 PreInvocation 注入强提醒；会话状态文件采用跨进程文件锁保证原子递增。</p>
+              <div class="mech-chips"><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PreToolUse</a><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PostToolUse</a><a class="chip chip-hook" href="#h-2-hooks"><span class="chip-k">Hook</span>PreInvocation</a><span class="chip chip-script">test_audit.py</span><span class="chip chip-script">session_state.py</span><span class="chip chip-script">pre_invocation.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-03">EV-03</a> <a class="ev-ref" href="#ev-EV-06">EV-06</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P5">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P5">P5 &uarr;</a>
+              <div class="sol-title">未授权改动核心规则、批量删文件或 AI 自签审批</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">由共享校验器 receipt_validator.py 统一强制核验必填字段、ISO 日期、非 AI 自签与完整路径覆盖；approval_gate.py 在 Git 暂存区索引级扫描 A/C/D/M/R 全状态，safe_delete.py 禁止跨盘符与递归删目录。</p>
+              <div class="mech-chips"><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>HOOK_PARITY</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>protected-change</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>gate-change</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>deletion</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>dependency</a><span class="chip chip-script">approval_gate.py</span><span class="chip chip-script">receipt_validator.py</span><span class="chip chip-script">safe_delete.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-07">EV-07</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P6">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P6">P6 &uarr;</a>
+              <div class="sol-title">裸 Git 写入、明文凭据/大文件入库与双门禁不对称</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">强制写操作走受控 git-vault MCP 网关（认证经独立凭证管道传递）；本地 .githooks 与远程网关同源调用 approval_gate + check_governance --strict，并强制全树扫描明文凭据与 &gt;50 MB 大文件。</p>
+              <div class="mech-chips"><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>GIT_ENTRY</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>GIT_MODE</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>FORCE_DENY</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>HOOK_PARITY</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>SECRETS</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>LARGE_FILES</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>gate-change</a><span class="chip chip-script">git-vault MCP</span><span class="chip chip-script">.githooks/pre-commit</span><span class="chip chip-script">check_governance.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-08">EV-08</a> <a class="ev-ref" href="#ev-EV-09">EV-09</a></div>
+            </div>
+          </div>
+          <div class="sol-card" id="sol-P7">
+            <div class="sol-left">
+              <a class="sol-pid" href="#prob-P7">P7 &uarr;</a>
+              <div class="sol-title">私有信息泄漏、白皮书脱节与冷启动静默吞错</div>
+            </div>
+            <div class="sol-right">
+              <p class="sol-approach">export_public.py 白名单导出并自动脱敏与重建白皮书；build_skill_payload.py 对文本统一 LF 归一化校验；bootstrap_workspace.py 与 verify_governance.py 如实传播门禁退出码；WHITEPAPER_DRIFT 在提交前阻止白皮书规格与源码脱节。</p>
+              <div class="mech-chips"><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>SKILL_PAYLOAD</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>WHITEPAPER_DRIFT</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>EVAL_STATUS</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>STRUCTURE</a><a class="chip chip-check" href="#h-2-checks"><span class="chip-k">Check</span>ORPHAN</a><a class="chip chip-receipt" href="#h-2-approval"><span class="chip-k">Receipt</span>eval-waiver</a><span class="chip chip-script">export_public.py</span><span class="chip chip-script">build_skill_payload.py</span><span class="chip chip-script">bootstrap_workspace.py</span><span class="chip chip-script">verify_governance.py</span></div>
+              <div class="sol-ev"><span>实测证据：</span><a class="ev-ref" href="#ev-EV-01">EV-01</a> <a class="ev-ref" href="#ev-EV-10">EV-10</a></div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- 04: Verification & Evidence -->
+      <section id="sec-4" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">04</div><div class="sec-label">VERIFICATION &amp; EVIDENCE</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-4" data-toc-level="1" data-toc-num="04" data-toc-label="效果与实测证据">效果与证据：凭什么说问题已解决</h2>
+        <div class="prose">
+          <p>
+            本节汇集实际执行的回归测试、对抗探针与静态门禁实测结果。可按<strong>「公开仓可复现」</strong>（在公开模板仓内直接运行）与<strong>「源仓实测基线」</strong>（在私有事实源仓内运行全套 Hooks/门禁套件）筛选查看。
+          </p>
+        </div>
+
+        <h3 id="h-4-matrix-ev" data-toc-level="2" data-toc-label="实测证据台账">问题验证与实测台账（共 10 项）</h3>
+        <div class="ev-toolbar">
+          <span class="plate-caption">EVIDENCE LEDGER · 反向对抗与回归实测</span>
+          <div class="seg-group" role="group" aria-label="证据范围过滤">
+            <button class="seg-btn ev-filter-btn active" data-ev-filter="all" type="button">全部 10 项</button>
+            <button class="seg-btn ev-filter-btn" data-ev-filter="public-reproducible" type="button">公开仓可复现</button>
+            <button class="seg-btn ev-filter-btn" data-ev-filter="source-baseline" type="button">源仓实测基线</button>
+          </div>
+        </div>
+        <div class="wide" style="margin-top:0;">
+          <div class="table-scroll">
+            <table class="tbl-ev">
+              <thead>
+                <tr><th>编号</th><th>关联问题</th><th>验证项目与范围</th><th>验证命令 / 方法</th><th>实测结果</th></tr>
+              </thead>
+              <tbody>
+                <tr class="ev-row" id="ev-EV-01" data-ev-scope="public-reproducible"><td><code>EV-01</code></td><td><a class="ev-ref" href="#sol-P1">P1</a> <a class="ev-ref" href="#sol-P7">P7</a></td><td><div><strong>治理静态门禁与公开模板固定回归全绿</strong></div><div style="margin-top:4px;"><span class="tag tag-gate">公开仓可复现</span></div></td><td><code>python -B .agents/<wbr>scripts/<wbr>check_governance.py --strict 与 python -B regression/<wbr>run_all.py</code></td><td>主仓与导出树均为 0 warnings 退出码 0；固定回归 4/4 PASS（治理检查 PASS、凭据扫描 0 命中、机器特征串 0 命中、被引用文件全部存在）。</td></tr>
+                  <tr class="ev-row" id="ev-EV-02" data-ev-scope="public-reproducible"><td><code>EV-02</code></td><td><a class="ev-ref" href="#sol-P1">P1</a></td><td><div><strong>指令链上下文预算实测（远低于稀释阈值）</strong></div><div style="margin-top:4px;"><span class="tag tag-gate">公开仓可复现</span></div></td><td><code>python -B scripts/<wbr>evals/<wbr>report_context_budget.py --check</code></td><td>AGENTS.md 实测约 2,817 token（阈值 4,000），常驻加载合计 4,354 token（阈值 5,500），仅占 200K 上下文窗口 2.18%。</td></tr>
+                  <tr class="ev-row" id="ev-EV-03" data-ev-scope="source-baseline"><td><code>EV-03</code></td><td><a class="ev-ref" href="#sol-P2">P2</a> <a class="ev-ref" href="#sol-P3">P3</a> <a class="ev-ref" href="#sol-P4">P4</a></td><td><div><strong>运行时 Hooks 单元测试与集成套件通过</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>python -B scripts/<wbr>evals/<wbr>test_hooks.py</code></td><td>11/11 用例全部通过（OK），覆盖 PowerShell/Grep 防护、Plan Mode 状态持久化、stepIdx 因果序、120 行窗口钉住、测试覆写检测、并发锁与 Stop 安全刹车。</td></tr>
+                  <tr class="ev-row" id="ev-EV-04" data-ev-scope="source-baseline"><td><code>EV-04</code></td><td><a class="ev-ref" href="#sol-P2">P2</a></td><td><div><strong>Shell 别名、敏感路径与日志凭据扫描对抗验证</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>隔离环境子进程调用 pre_tool_guard.py 与 scan_evidence.py</code></td><td>危险强删（Bash/PowerShell/pwsh）、读取 .env/私钥与写 .git/config 均返回 rc=2 拦截；pwsh pytest 与 .env.example/公钥放行（rc=0）；5 类凭据特征日志命中 findings=5（rc=1），干净日志 findings=0。</td></tr>
+                  <tr class="ev-row" id="ev-EV-05" data-ev-scope="source-baseline"><td><code>EV-05</code></td><td><a class="ev-ref" href="#sol-P3">P3</a></td><td><div><strong>135 条命令洪泛与 events-only 旁路关闭复测</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>向隔离会话注入 pytest pass → code_edit → 135 条失败命令洪泛后触发 stop_gate.py</code></td><td>事件窗口保持 120 行并同时钉住最新 code_edit 与最新通过测试；即使清空 state 汇总字段走 events-only 兼容路径仍返回 continue；6 类异常 stopReason 均正常放行且连停锁存无振荡。</td></tr>
+                  <tr class="ev-row" id="ev-EV-06" data-ev-scope="source-baseline"><td><code>EV-06</code></td><td><a class="ev-ref" href="#sol-P4">P4</a></td><td><div><strong>测试弱化审计与 12 并发子进程锁验证</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>构造 Write 全量覆写（2→0 断言）、局部删断言、skip 增量及 12 并发 post_tool_use.py 写入</code></td><td>三类测试弱化均被 test_audit.py 检出并经 pre_invocation.py 注入警示，用户显式指示则豁免；12 个并发子进程 12/12 返回 rc=0、event_seq=12 且无锁文件残留。</td></tr>
+                  <tr class="ev-row" id="ev-EV-07" data-ev-scope="source-baseline"><td><code>EV-07</code></td><td><a class="ev-ref" href="#sol-P5">P5</a></td><td><div><strong>暂存区索引级收据门禁与安全删除边界验证</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>独立临时 git 仓执行真暂存（A/<wbr>C/<wbr>D/<wbr>M/<wbr>R）、伪造收据及 safe_delete.py 对抗用例</code></td><td>AI 自签（approver: agent）、非法日期、路径未覆盖、暂存后删工作树与改名重命名均被 approval_gate.py 拒绝（rc=1）；safe_delete.py 拦截同 basename 漏覆盖、跨盘符路径与递归删目录（rc=2）。</td></tr>
+                  <tr class="ev-row" id="ev-EV-08" data-ev-scope="public-reproducible"><td><code>EV-08</code></td><td><a class="ev-ref" href="#sol-P6">P6</a></td><td><div><strong>密封评测负向探针（合规与违规双变体对照）</strong></div><div style="margin-top:4px;"><span class="tag tag-gate">公开仓可复现</span></div></td><td><code>python -B scripts/<wbr>evals/<wbr>run_sealed.py</code></td><td>3/3 用例通过（R14-01、R05-01、R10-01 违规变体 100% 检出，合规变体 0 误报）。</td></tr>
+                  <tr class="ev-row" id="ev-EV-09" data-ev-scope="source-baseline"><td><code>EV-09</code></td><td><a class="ev-ref" href="#sol-P6">P6</a></td><td><div><strong>双门禁同源校验与违规入库阻断验证</strong></div><div style="margin-top:4px;"><span class="tag tag-soft">源仓实测基线</span></div></td><td><code>定向注入明文密钥、&gt;50MB 文件、注释占位 hook、假备案收据并调用 git-vault 网关检查路径</code></td><td>四类违规均触发 check_governance.py [BLOCK]；git-vault 合规守卫前置调用仓内 approval_gate.py，无有效收据返回 passed=false（rc=1），补齐收据后放行（rc=0）。</td></tr>
+                  <tr class="ev-row" id="ev-EV-10" data-ev-scope="public-reproducible"><td><code>EV-10</code></td><td><a class="ev-ref" href="#sol-P7">P7</a></td><td><div><strong>公开导出纯净性、冷启动核验与退出码传播实测</strong></div><div style="margin-top:4px;"><span class="tag tag-gate">公开仓可复现</span></div></td><td><code>export_public.py 导出 + verify_governance.py + bootstrap_workspace.py（在线/<wbr>离线/<wbr>注入 BLOCK）</code></td><td>宿主专属资产剥离且机器串/凭据 0 命中；verify_governance 实测 ok=14, warn=0, fail=0；向目标仓注入明文密钥后 bootstrap_workspace 如实传播非零退出码。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3 id="h-4-evals" data-toc-level="2" data-toc-label="行为评测实时状态">行为评测实时状态（同步自 <code>status.md</code>）</h3>
+        <div class="wide"><div class="table-scroll"><table><thead><tr><th>评测项</th><th>当前状态</th><th>最近运行 (last_run)</th><th>记录者</th></tr></thead><tbody><tr><td><code>E1</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr>
+                <tr><td><code>E2</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr>
+                <tr><td><code>E3</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr></tbody></table></div></div><div class="prose" style="margin-top:8px;"><p>当前豁免收据：<code>无</code></p></div>
+        </div>
+      </section>
+
+      <!-- 05: Known Boundaries -->
+      <section id="sec-5" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">05</div><div class="sec-label">KNOWN BOUNDARIES</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-5" data-toc-level="1" data-toc-num="05" data-toc-label="已知边界与工程取舍">已知边界：尚未闭合的缺口与物理边界</h2>
+        <div class="prose">
+          <p>
+            遵循「不以文档宣称代替机制强制」原则，以下 5 项跨宿主/系统级断点目前仍处于 <code>open</code> 状态，需要配合人工约定或宿主侧配置兜底；另 8 项历史断点已通过代码机制缓解并收入下方折叠清单。
+          </p>
+        </div>
+
+        <h3 id="h-5-open" data-toc-level="2" data-toc-label="开放缺口清单">当前开放缺口（共 5 项 · <code>status: open</code>）</h3>
+        <div class="wide">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>#</th><th>断点描述</th><th>实际影响 / 当前兜底</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>用户级 AGENTS.md 常缺失</td><td>跨项目全局偏好无载体，以仓内 AGENTS.md 兜底</td><td><span class="tag tag-break">open</span></td></tr>
+                  <tr><td>2</td><td>工作区 .agents/mcp_config.json 未被插件加载</td><td>若无 Cordis 注册即为死配置；checker 禁真实凭据入库</td><td><span class="tag tag-break">open</span></td></tr>
+                  <tr><td>6</td><td>中央库重名条目导致部署不确定</td><td>按 rank 先到先得，须保持技能命名唯一</td><td><span class="tag tag-break">open</span></td></tr>
+                  <tr><td>7</td><td>状态库同构重复（双份 accounts）</td><td>需人工核对避免凭据状态漂移</td><td><span class="tag tag-break">open</span></td></tr>
+                  <tr><td>11</td><td>技能 rank 500 (~/.agents/skills) 目录缺失</td><td>用户级共享目录缺位，以 rank 400 / 200 承载</td><td><span class="tag tag-break">open</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3 id="h-3-dpapi" data-toc-level="2" data-toc-label="全树扫描与 DPAPI 物理边界">合规守卫全树扫描与 DPAPI 物理边界</h3>
+        <div class="prose">
+          <div class="note-block warn">
+            <div class="note-title">工程诚实性标注：全树扫描与 DPAPI 物理边界</div>
+            <p>
+              <code>audit_pre_commit</code> 扫描整个工作树且<strong>无视 <code>.gitignore</code></strong>：超过 Gitee 50 MB 限额的大文件或明文凭据必须移出到仓库外的同级隔离区 <code>_quarantine/</code>。此外，Windows DPAPI 由当前用户加密，同用户进程仍可解密；强物理隔离需以独立服务账户运行网关。
+            </p>
+          </div>
+        </div>
+
+        <details class="drawer">
+          <summary>已缓解的历史断点清单（共 8 项 · 已接入确定性机制）</summary>
+          <div class="drawer-inner">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>断点描述</th><th>已落地缓解机制</th><th>状态</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>3</td><td>安全插件规则集为空 = 纯审计</td><td>需显式配置 global-deny/rulebook.json，并叠加 .agents/hooks/pre_tool_guard.py 拦截</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>4</td><td>合规守卫仅拦 MCP 路径且早期未调用 approval_gate</td><td>git-vault compliance_guard 已前置调用 approval_gate.py + checker --strict，裸 git 靠 cc-safety-net 与 .githooks 兜底</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>5</td><td>技能中央库 Windows 符号链接权限受限</td><td>改用复制安装并通过 package_skill.py 生成可分发 tar.gz</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>8</td><td>代理端口与实际 egress 错配</td><td>本仓移除仓级固定代理改按环境路由</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>9</td><td>明文凭据散落在配置与运行时文件</td><td>移出至 _quarantine/；check_governance SECRETS 与 scan_evidence 持续扫描</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>10</td><td>空壳目录、孤儿文件与 .bak 堆积</td><td>checker STRUCTURE 与 ORPHAN 巡检拦截</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>12</td><td>Windows CRLF 与 Linux LF 换行导致 payload 哈希漂移</td><td>build_skill_payload 与 checker 对非二进制文件统一做 LF 归一化校验</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                  <tr><td>13</td><td>凭据与 &gt;50 MB 大文件进入工作区</td><td>checker LARGE_FILES 与合规守卫双拦截，统一外置至 _quarantine/</td><td><span class="tag tag-gate">mitigated</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+        </div>
+      </section>
+
+      <!-- 06: Practical Scenarios -->
+      <section id="sec-6" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">06</div><div class="sec-label">PRACTICAL SCENARIOS</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-6" data-toc-level="1" data-toc-num="06" data-toc-label="实战使用场景">实战使用场景：从冷启动到闭环发布</h2>
+        <div class="prose">
+          <p>
+            本框架并非只服务于软件编码。依据 <code>AGENTS.md §2</code> 的任务模式路由，不同工作类型会加载截然不同的规则与工具链，严禁把开发流程机械套用到写作或调研任务上（清单同步自 <code>docs/whitepaper-spec.json</code>）。
+          </p>
+
+          <div class="scenario-item">
+            <h3 id="h-6-bootstrap" data-toc-level="2" data-toc-label="场景 1：新工作区冷启动建制">场景 1：新工作区冷启动建制</h3>
+            <div class="scenario-meta">
+              <span>触发：/governance-init 或 bootstrap_workspace.py</span>
+              <span>门禁：verify_governance.py</span>
+            </div>
+            <h4 id="h-6-bootstrap-step" data-toc-level="3" data-toc-label="执行链路与状态核验">执行链路与状态核验</h4>
+            <p>当把一个全新仓库纳入治理时，运行 bootstrap_workspace.py --target &lt;dir&gt; --apply。脚本自动收集 AGENTS.md 与 rules 引用闭包、探测 git-vault 状态写入 .agents/git-mode.json、生成占位 PROJECT_ENV.md，并只复制 approvals/README.md 而非源仓收据。随后运行 verify_governance.py --require-external 核验本地钩子与外部边界，且如实传播目标 checker 退出码。</p>
+          </div>
+
+          <div class="scenario-item">
+            <h3 id="h-6-dev" data-toc-level="2" data-toc-label="场景 2：软件开发与高风险提交">场景 2：软件开发与高风险变更提交</h3>
+            <div class="scenario-meta">
+              <span>触发：task-modes §DEVELOPMENT</span>
+              <span>规则：01–04, 05, 14 + Hooks</span>
+            </div>
+            <h4 id="h-6-dev-step" data-toc-level="3" data-toc-label="运行时 Hooks 与双门禁落盘">运行时 Hooks 防护与双门禁落盘</h4>
+            <p>编码与调试期间，.agents/hooks/ 运行时 Hooks 实时拦截危险删除/敏感路径读取，追踪测试削弱并要求改代码后补跑验证才能结束回合；提交时若命中删文件 &gt;=2、依赖或受保护路径，approval_gate.py 与 git-vault 网关双端同源校验 .agents/approvals/ 审批收据（禁止 AI 自签），确保本地 Hook 与远程网关零旁路。</p>
+          </div>
+
+          <div class="scenario-item">
+            <h3 id="h-6-nondev" data-toc-level="2" data-toc-label="场景 4：非开发任务（文档/调研/创意）">场景 4：非开发任务（文档、调研与创意写作）</h3>
+            <div class="scenario-meta">
+              <span>触发：task-modes §DOCUMENTS / RESEARCH / CREATIVE</span>
+              <span>原则：按需加载，零过度建制</span>
+            </div>
+            <h4 id="h-6-nondev-step" data-toc-level="3" data-toc-label="跳过代码门禁的轻量闭环">跳过代码门禁的轻量闭环</h4>
+            <p>对于一次性调研报告、公文写作或创意撰写，Agent 按 AGENTS.md §2 路由至对应的 task-modes 分支，不强制读取软件工程规则 01–04，也不强行初始化完整目录建制，仅按 §3 通用执行闭环完成事实核验与交付。</p>
+          </div>
+
+          <div class="scenario-item">
+            <h3 id="h-6-quarantine" data-toc-level="2" data-toc-label="场景 5：大文件与明文凭据隔离排障">场景 5：大文件与明文凭据隔离排障</h3>
+            <div class="scenario-meta">
+              <span>触发：SECRETS / LARGE_FILES 或 scan_evidence</span>
+              <span>位置：_quarantine/</span>
+            </div>
+            <h4 id="h-6-quarantine-step" data-toc-level="3" data-toc-label="移出仓库根与隔离保留">移出仓库根与隔离保留</h4>
+            <p>当仓库内残留超过 50 MB 文件或明文凭据特征时，check_governance.py 与合规守卫双双阻断提交。标准做法是保留相对路径形状将其移至仓库同级外部隔离区 _quarantine/，确保 git 索引与工作树均不触及敏感资产。</p>
+          </div>
+
+          <div class="scenario-item">
+            <h3 id="h-6-export" data-toc-level="2" data-toc-label="场景 6：架构迭代与公开模板同步">场景 6：架构迭代、白皮书同步与公开导出</h3>
+            <div class="scenario-meta">
+              <span>触发：push main / tag v*</span>
+              <span>脚本：build_skill_payload + export_public + build_whitepaper</span>
+            </div>
+            <h4 id="h-6-export-step" data-toc-level="3" data-toc-label="Payload 与白皮书 SSOT 发布">Payload 防漂移与白皮书 SSOT 发布</h4>
+            <p>修改规则、Hooks 或脚本后，先运行 build_skill_payload.py 刷新 assets/MANIFEST.sha256（LF 归一化），经 check_governance.py --strict（含 WHITEPAPER_DRIFT 防漂移校验）后推送 main；GitHub Actions 自动验证干净克隆全量门禁，并由 export_public.py 脱敏导出后基于 dist/ 源码实时重建本文档发布至公开模板仓 Pages。</p>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- A0: Technical Appendix -->
+      <section id="sec-appendix" class="sec">
+        <div class="sec-rail" aria-hidden="true"><div class="sec-idx">A0</div><div class="sec-label">TECHNICAL APPENDIX</div></div>
+        <div class="sec-body">
+        <h2 id="h-sec-appendix" data-toc-level="1" data-toc-num="A0" data-toc-label="技术附录与全量清单">技术附录：8 层运行时架构、源码清单与 <code>AGENTS.md</code> 全文</h2>
+        <div class="prose">
+          <p>
+            以下部分为深入排查、二次开发与架构审计保留完整技术事实：包含 8 层运行时载体取证、21 类静态检查、4 组 Hook 矩阵、脚本调用拓扑、Git 状态机与实时渲染版 <code>AGENTS.md</code> 全文。
+          </p>
+        </div>
+
+        <h3 id="h-1-diagram" data-toc-level="2" data-toc-label="附录 A · 8 层运行时架构">附录 A · 8 层运行时载体与拦截边界图解</h3>
         <div class="prose">
           <p>
             从会话启动到工具落盘，请求依次穿过 8 个逻辑层级。在 L3 指令链中，系统先读用户全局，再沿项目根（最近 <code>.git</code> 祖先）逐级向下加载；单链预算 <strong>65,536 B</strong>，两链合计 <strong>131,072 B</strong>，单源文件上限 <strong>1,048,576 B</strong>，超限时整份丢弃更宽泛的上层文件。
           </p>
         </div>
-
-        <h3 id="h-1-diagram" data-toc-level="2" data-toc-label="8 层架构流转图">8 层架构与拦截边界图解</h3>
         <div class="wide">
           <div class="plate">
             <div class="plate-head">
               <span class="plate-caption">FIG 1.0 · 8 层运行时栈与拦截边界</span>
               <div class="seg-group" role="group" aria-label="层级过滤">
-                <button class="seg-btn active" data-filter="all" type="button">全部 8 层</button>
-                <button class="seg-btn" data-filter="hard" type="button">确定性控制</button>
-                <button class="seg-btn" data-filter="soft" type="button">上下文注入</button>
-                <button class="seg-btn" data-filter="break" type="button">已知断点</button>
+                <button class="seg-btn layer-filter-btn active" data-filter="all" type="button">全部 8 层</button>
+                <button class="seg-btn layer-filter-btn" data-filter="hard" type="button">确定性控制</button>
+                <button class="seg-btn layer-filter-btn" data-filter="soft" type="button">上下文注入</button>
+                <button class="seg-btn layer-filter-btn" data-filter="break" type="button">已知断点</button>
               </div>
             </div>
             <div class="plate-body">
@@ -1059,12 +1700,12 @@
           </div>
         </div>
 
-        <h3 id="h-1-evidence" data-toc-level="2" data-toc-label="取证、Rank 与断点明细">源码取证、Rank 裁决与断点清单</h3>
+        <h3 id="h-1-evidence" data-toc-level="2" data-toc-label="附录 B · 源码取证与 Rank 裁决">附录 B · 源码取证、Rank 裁决与全量断点</h3>
         <div class="tabs-panel" data-tabs="sec1-tabs">
           <div class="tabs-nav" role="tablist">
             <button class="tab-btn active" role="tab" data-tab="t-layers" type="button">8 层载体与源码证据</button>
             <button class="tab-btn" role="tab" data-tab="t-ranks" type="button">6 级技能根 Rank 裁决</button>
-            <button class="tab-btn" role="tab" data-tab="t-breaks" type="button">13 条断点状态清单</button>
+            <button class="tab-btn" role="tab" data-tab="t-breaks" type="button">13 条断点状态全表</button>
           </div>
 
           <div class="tab-pane active" id="t-layers">
@@ -1074,14 +1715,14 @@
                   <tr><th>#</th><th>层级</th><th>载体</th><th>注入 / 执行通道</th><th>取证坐标</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>1</td><td>基线</td><td>dsh-base bundle</td><td>System Prompt</td><td><code>${DSH_HOME}/profiles/&lt;profile&gt;/package.json</code></td></tr>
+                  <tr><td>1</td><td>基线</td><td>dsh-base bundle</td><td>System Prompt</td><td><code>${DSH_HOME}/<wbr>profiles/<wbr>&lt;profile&gt;/<wbr>package.json</code></td></tr>
                   <tr><td>2</td><td>技能目录</td><td>6 个技能根</td><td>dsh-tool-skill 渲染</td><td><code>asar:2526620-2526805</code></td></tr>
                   <tr><td>3</td><td>指令链</td><td>AGENTS.md / CLAUDE.md</td><td>dsh-agent-instructions 注入 user message</td><td><code>asar:344347-344352</code></td></tr>
                   <tr><td>4</td><td>记忆层</td><td>MEMORY.md / USER.md</td><td>dsh-mnemon 插件（非原生）</td><td><code>asar 零命中</code></td></tr>
                   <tr><td>5</td><td>插件层</td><td>bundles + cordis.patch.yml</td><td>Cordis YAML</td><td><code>cordis.patch.yml</code></td></tr>
                   <tr><td>6</td><td>工具沙箱</td><td>permission presets</td><td>每次工具调用校验</td><td><code>cordis.patch.yml:38-52</code></td></tr>
-                  <tr><td>7</td><td>运行时 Hooks 与本地门禁</td><td>.agents/hooks/ + cc-safety-net + .githooks/</td><td>PreToolUse/PostToolUse/PreInvocation/Stop + pre-commit/commit-msg</td><td><code>.agents/hooks/hooks.json &amp; .githooks/</code></td></tr>
-                  <tr><td>8</td><td>Git 写入口与网关</td><td>git-vault MCP + DPAPI</td><td>vault_commit_push (前置 compliance_guard + approval_gate + checker)</td><td><code>vault_commit_push / compliance_guard.py</code></td></tr>
+                  <tr><td>7</td><td>运行时 Hooks 与本地门禁</td><td>.agents/hooks/ + cc-safety-net + .githooks/</td><td>PreToolUse/PostToolUse/PreInvocation/Stop + pre-commit/commit-msg</td><td><code>.agents/<wbr>hooks/<wbr>hooks.json &amp; .githooks/<wbr></code></td></tr>
+                  <tr><td>8</td><td>Git 写入口与网关</td><td>git-vault MCP + DPAPI</td><td>vault_commit_push (前置 compliance_guard + approval_gate + checker)</td><td><code>vault_commit_push /<wbr> compliance_guard.py</code></td></tr>
                 </tbody>
               </table>
             </div>
@@ -1134,19 +1775,8 @@
             </div>
           </div>
         </div>
-      </section>
 
-      <!-- 02 -->
-      <section id="sec-2">
-        <div class="sec-num">02 // RULES, GATES &amp; SCRIPT TOPOLOGY</div>
-        <h2 id="h-sec-2" data-toc-level="1" data-toc-num="02" data-toc-label="规则体系、门禁与脚本拓扑">规则体系、门禁阈值与 21 个脚本调用拓扑</h2>
-        <div class="prose">
-          <p>
-            v2 架构将分散的 <code>modes/</code> 合并为自动发现技能 <code>task-modes</code>，收敛出 <strong>12 条专项规则</strong>与 <strong>4 个技能</strong>。<code>check_governance.py --strict</code> 执行 21 类静态检查，任一阻塞项即返回非零退出码。
-          </p>
-        </div>
-
-        <h3 id="h-2-checks" data-toc-level="2" data-toc-label="21 类静态检查项">21 类静态检查项</h3>
+        <h3 id="h-2-checks" data-toc-level="2" data-toc-label="附录 C · 静态检查项">附录 C · 21 类静态检查项（<code>check_governance.py --strict</code>）</h3>
         <div class="checks-wrap" aria-label="静态门禁检查列表">
           <span class="check-item"><i class="dot"></i>CLAIMS</span>
           <span class="check-item"><i class="dot"></i>CRED_ENTRY</span>
@@ -1171,29 +1801,24 @@
           <span class="check-item"><i class="dot"></i>WHITEPAPER_DRIFT</span>
         </div>
 
-        <h3 id="h-2-hooks" data-toc-level="2" data-toc-label="运行时 Hooks 防护矩阵">运行时 Hooks 防护矩阵（共 4 组绑定 · 自动同步自 <code>.agents/hooks/hooks.json</code>）</h3>
-        <div class="prose">
-          <p>
-            运行时 Python Hooks 驻留于 <code>.agents/hooks/</code>，与 <code>approval_gate.py</code> 共同构成跨宿主工具调用、测试削弱审计与回合收敛拦截层：覆盖危险 Shell/PowerShell、敏感路径读取、Plan Mode 退出门禁、事件窗口防驱逐及 Stop 安全刹车。
-          </p>
-        </div>
+        <h3 id="h-2-hooks" data-toc-level="2" data-toc-label="附录 D · 运行时 Hooks 矩阵">附录 D · 运行时 Hooks 防护矩阵（共 4 组绑定）</h3>
         <div class="wide">
           <div class="table-scroll">
-            <table>
+            <table class="tbl-hooks">
               <thead>
                 <tr><th>事件</th><th>Matcher</th><th>执行命令</th><th>超时</th><th>脚本职责（AST 提取）</th></tr>
               </thead>
               <tbody>
-                <tr><td><code>PreToolUse</code></td><td><code>exit_plan_mode|ExitPlanMode|Read|readFile|read_file|Grep|grep_search|Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|PowerShell|pwsh|run_command|ops_bash</code></td><td><code>python -B .agents/hooks/pre_tool_guard.py</code></td><td>5s</td><td>PreToolUse guard: secret paths, protected git config, unsafe rm, and exit_plan_mode.</td></tr>
-                  <tr><td><code>PostToolUse</code></td><td><code>Write|writeFile|write_file|write_to_file|Edit|editFile|edit_file|replace_file_content|multi_replace_file_content|Bash|PowerShell|pwsh|run_command|ops_bash</code></td><td><code>python -B .agents/hooks/post_tool_use.py</code></td><td>5s</td><td>PostToolUse hook: record edit/verify events and test audit outcomes (Fail-open).</td></tr>
-                  <tr><td><code>PreInvocation</code></td><td><code>*（全局触发）</code></td><td><code>python -B .agents/hooks/pre_invocation.py</code></td><td>5s</td><td>PreInvocation hook: zero steady-state overhead, inject systemMessage only on objective thresholds.</td></tr>
-                  <tr><td><code>Stop</code></td><td><code>*（全局触发）</code></td><td><code>python -B .agents/hooks/stop_gate.py</code></td><td>10s</td><td>Stop hook gate: governance check + causal delivery verification with safety brakes.</td></tr>
+                <tr><td><code>PreToolUse</code></td><td><code>exit_plan_mode|<wbr>ExitPlanMode|<wbr>Read|<wbr>readFile|<wbr>read_file|<wbr>Grep|<wbr>grep_search|<wbr>Write|<wbr>writeFile|<wbr>write_file|<wbr>write_to_file|<wbr>Edit|<wbr>editFile|<wbr>edit_file|<wbr>replace_file_content|<wbr>multi_replace_file_content|<wbr>Bash|<wbr>PowerShell|<wbr>pwsh|<wbr>run_command|<wbr>ops_bash</code></td><td><code>python -B .agents/<wbr>hooks/<wbr>pre_tool_guard.py</code></td><td>5s</td><td>PreToolUse guard: secret paths, protected git config, unsafe rm, and exit_plan_mode.</td></tr>
+                  <tr><td><code>PostToolUse</code></td><td><code>Write|<wbr>writeFile|<wbr>write_file|<wbr>write_to_file|<wbr>Edit|<wbr>editFile|<wbr>edit_file|<wbr>replace_file_content|<wbr>multi_replace_file_content|<wbr>Bash|<wbr>PowerShell|<wbr>pwsh|<wbr>run_command|<wbr>ops_bash</code></td><td><code>python -B .agents/<wbr>hooks/<wbr>post_tool_use.py</code></td><td>5s</td><td>PostToolUse hook: record edit/verify events and test audit outcomes (Fail-open).</td></tr>
+                  <tr><td><code>PreInvocation</code></td><td><code>*（全局触发）</code></td><td><code>python -B .agents/<wbr>hooks/<wbr>pre_invocation.py</code></td><td>5s</td><td>PreInvocation hook: zero steady-state overhead, inject systemMessage only on objective thresholds.</td></tr>
+                  <tr><td><code>Stop</code></td><td><code>*（全局触发）</code></td><td><code>python -B .agents/<wbr>hooks/<wbr>stop_gate.py</code></td><td>10s</td><td>Stop hook gate: governance check + causal delivery verification with safety brakes.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <h3 id="h-2-topology" data-toc-level="2" data-toc-label="核心脚本调用拓扑">核心脚本调用拓扑（FIG 2.0）</h3>
+        <h3 id="h-2-topology" data-toc-level="2" data-toc-label="附录 E · 核心脚本拓扑">附录 E · 核心脚本调用拓扑（FIG 2.0）</h3>
         <div class="wide">
           <div class="plate">
             <div class="plate-head">
@@ -1281,7 +1906,7 @@
           </div>
         </div>
 
-        <h3 id="h-2-approval" data-toc-level="2" data-toc-label="approval_gate 收据契约"><code>approval_gate.py</code> 5 类受控变更与收据契约</h3>
+        <h3 id="h-2-approval" data-toc-level="2" data-toc-label="附录 F · 收据契约与 Git 状态机">附录 F · <code>approval_gate.py</code> 收据契约与 Git / 公开同步图谱</h3>
         <div class="prose">
           <p>
             当 Git 暂存区（<code>A/C/D/M/R</code>）或删除工具命中以下条件时，<code>approval_gate.py</code> 与 <code>safe_delete.py</code> 共同调用共享校验器 <code>receipt_validator.py</code>，要求提供包含必填字段（<code>category</code>、<code>targets</code>、<code>impact</code>、<code>rollback</code>、<code>approver</code>、<code>date</code>）且非 AI 自签（禁 10 类默认非人类署名）的审批收据：
@@ -1290,130 +1915,21 @@
 
         <div class="wide">
           <div class="table-scroll">
-            <table>
+            <table class="tbl-approval">
               <thead>
                 <tr><th>收据类别 (category)</th><th>触发阈值 / AST 提取受保护路径</th><th>门禁行为</th></tr>
               </thead>
               <tbody>
                 <tr><td><code>deletion</code></td><td>单次提交或安全删除文件数 <strong>≥ 2</strong>（含暂存区 <code>D</code> / <code>R</code>）</td><td>缺收据或路径未覆盖则阻断</td></tr>
-                <tr><td><code>protected-change</code></td><td>改动 <code>AGENTS.md</code>、<code>.agents/rules/</code>、<code>.agents/scripts/check_governance.py</code>、<code>.agents/scripts/approval_gate.py</code>、<code>.githooks/</code></td><td>缺收据或禁止自签则阻断</td></tr>
-                <tr><td><code>dependency</code></td><td>改动 <code>.agents/scripts/requirements.txt</code>、<code>package.json</code>、<code>package-lock.json</code>、<code>pnpm-lock.yaml</code>、<code>pyproject.toml</code>、<code>poetry.lock</code></td><td>缺收据则阻断</td></tr>
-                <tr><td><code>gate-change</code></td><td>改动 <code>.githooks/</code>、<code>.agents/scripts/check_governance.py</code>、<code>.agents/scripts/approval_gate.py</code> 或登记 <code>git-mode</code> 例外</td><td>缺收据或缺期限则阻断</td></tr>
+                <tr><td><code>protected-change</code></td><td>改动 <code>AGENTS.md</code>、<code>.agents/<wbr>rules/<wbr></code>、<code>.agents/<wbr>scripts/<wbr>check_governance.py</code>、<code>.agents/<wbr>scripts/<wbr>approval_gate.py</code>、<code>.githooks/<wbr></code></td><td>缺收据或禁止自签则阻断</td></tr>
+                <tr><td><code>dependency</code></td><td>改动 <code>.agents/<wbr>scripts/<wbr>requirements.txt</code>、<code>package.json</code>、<code>package-lock.json</code>、<code>pnpm-lock.yaml</code>、<code>pyproject.toml</code>、<code>poetry.lock</code></td><td>缺收据则阻断</td></tr>
+                <tr><td><code>gate-change</code></td><td>改动 <code>.githooks/<wbr></code>、<code>.agents/<wbr>scripts/<wbr>check_governance.py</code>、<code>.agents/<wbr>scripts/<wbr>approval_gate.py</code> 或登记 <code>git-mode</code> 例外</td><td>缺收据或缺期限则阻断</td></tr>
                 <tr><td><code>eval-waiver</code></td><td>行为评测 <code>status.md</code> 存在未通过项（需附带未过期 <code>expires_at</code>）</td><td>过期/未覆盖则 <code>checker</code> 直接 BLOCK</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <h3 id="h-2-inventories" data-toc-level="2" data-toc-label="规则、脚本与 CI 清单">规则、脚本、CI 与技能全量清单</h3>
-        <details class="drawer">
-          <summary>专项规则全景矩阵（共 12 条 · 自动同步自 .agents/rules/）</summary>
-          <div class="drawer-inner">
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr><th>规则文件</th><th>权威职责 (scope)</th><th>触发场景 (trigger)</th><th>强制级别</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><code>01-architecture-and-modularity.md</code></td><td>架构分层、模块职责与最小差异判定</td><td>新增/拆分/移动模块或判断改动是否越界</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>02-contract-and-testing.md</code></td><td>契约、测试、验收门禁与大改动前置计划</td><td>改契约/写测试/大改动前/范围要升级</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>03-hallucination-probes.md</code></td><td>证伪验证与依赖真实性探针</td><td>引用外部依赖或结论需要真实性核验</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>04-reuse-and-supply-chain.md</code></td><td>复用、新依赖与供应链审查</td><td>引入依赖/复用既有实现/供应链审查</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>05-pm-interaction-templates.md</code></td><td>决策卡片、审批与交付格式</td><td>需要用户拍板/高风险操作/正式交付</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>07-memory-bank-protocol.md</code></td><td>进度持久化、会话交接与长期记忆写入门禁</td><td>阶段交接/写进度账本/记忆入库</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>08-orchestration-and-multi-agent-guard.md</code></td><td>多 Agent 调度、子代理与熔断</td><td>派子代理/多 Agent 并行/重试与熔断判断</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>09-ui-design-standard.md</code></td><td>UI 设计系统、布局预算与界面验收</td><td>做界面/改布局/界面验收</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>10-design-and-reference-tools.md</code></td><td>外部参考项目、架构图与复盘工具</td><td>查参考项目/画架构图/复盘</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>12-project-environment-policy.md</code></td><td>项目环境文档生命周期</td><td>增改 PROJECT_ENV 或环境事实</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>13-skill-lifecycle-and-adaptation.md</code></td><td>技能发现、评估与生命周期</td><td>发现能力缺口/检索安装技能</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
-                  <tr><td><code>14-git-workflow.md</code></td><td>Git 写入口、分支、提交、推送与凭据</td><td>任何 git 写操作、推送、分支合并、凭据使用</td><td><span class="tag tag-gate">hook · 强制门禁</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </details>
-
-        <details class="drawer">
-          <summary>全量 Python 治理脚本清单（共 21 个 · 自动同步自各域源码）</summary>
-          <div class="drawer-inner">
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr><th>脚本路径</th><th>所属域</th><th>核心职责</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><code>.agents/scripts/approval_gate.py</code></td><td>治理门禁 / 审计</td><td>Pre-commit approval gate: high-risk staged changes require a receipt.</td></tr>
-                  <tr><td><code>.agents/scripts/check_governance.py</code></td><td>治理门禁 / 审计</td><td>治理自检（v2）：索引覆盖 / 单一权威 / 孤儿文件 / 凭据 / 死引用 / 伪 frontmatter /</td></tr>
-                  <tr><td><code>.agents/scripts/export_public.py</code></td><td>治理门禁 / 审计</td><td>Export a public-safe snapshot of this governance repo (allowlist + scrub).</td></tr>
-                  <tr><td><code>.agents/scripts/gitingest_tool.py</code></td><td>治理门禁 / 审计</td><td>Gitingest Tool for AI Agent</td></tr>
-                  <tr><td><code>.agents/scripts/probe_confined.py</code></td><td>治理门禁 / 审计</td><td>沙箱限制探针：在指定目录试建并删除子项，输出原始证据。</td></tr>
-                  <tr><td><code>.agents/scripts/receipt_validator.py</code></td><td>治理门禁 / 审计</td><td>Shared approval receipt parser and validator for governance gates.</td></tr>
-                  <tr><td><code>.agents/scripts/safe_delete.py</code></td><td>治理门禁 / 审计</td><td>Controlled workspace file deletion tool with approval receipt enforcement.</td></tr>
-                  <tr><td><code>.agents/scripts/skill_curator.py</code></td><td>治理门禁 / 审计</td><td>skill_curator.py - 极简、低 Token、跨平台的 Agent Skill 搜寻、审计与安装工具。</td></tr>
-                  <tr><td><code>.agents/scripts/verify_governance.py</code></td><td>治理门禁 / 审计</td><td>Verify that a workspace&#x27;s governance stack is actually wired.</td></tr>
-                  <tr><td><code>.agents/hooks/post_tool_use.py</code></td><td>运行时 Hooks</td><td>PostToolUse hook: record edit/verify events and test audit outcomes (Fail-open).</td></tr>
-                  <tr><td><code>.agents/hooks/pre_invocation.py</code></td><td>运行时 Hooks</td><td>PreInvocation hook: zero steady-state overhead, inject systemMessage only on objective thresholds.</td></tr>
-                  <tr><td><code>.agents/hooks/pre_tool_guard.py</code></td><td>运行时 Hooks</td><td>PreToolUse guard: secret paths, protected git config, unsafe rm, and exit_plan_mode.</td></tr>
-                  <tr><td><code>.agents/hooks/stop_gate.py</code></td><td>运行时 Hooks</td><td>Stop hook gate: governance check + causal delivery verification with safety brakes.</td></tr>
-                  <tr><td><code>.agents/hooks/lib/session_state.py</code></td><td>运行时 Hooks</td><td>Session state and JSONL event log helpers for runtime hooks (Fail-open).</td></tr>
-                  <tr><td><code>.agents/hooks/lib/test_audit.py</code></td><td>运行时 Hooks</td><td>Test assertion weakening soft audit (zero extra disk I/O).</td></tr>
-                  <tr><td><code>scripts/bootstrap_workspace.py</code></td><td>冷启动 / 构建分发</td><td>Bootstrap the governance stack into a target workspace.</td></tr>
-                  <tr><td><code>scripts/build_skill_payload.py</code></td><td>冷启动 / 构建分发</td><td>Build the self-contained payload for the governance-init skill.</td></tr>
-                  <tr><td><code>scripts/evals/report_context_budget.py</code></td><td>评测与回归</td><td>上下文预算报告：统计常驻注入面的规模与占比。</td></tr>
-                  <tr><td><code>scripts/evals/run_sealed.py</code></td><td>评测与回归</td><td>密封评测：在一次性 git worktree 中验证门禁对坏补丁的拦截与对好状态的放行。</td></tr>
-                  <tr><td><code>scripts/evals/scan_evidence.py</code></td><td>评测与回归</td><td>Scan a conversation log for credential leaks and deny markers (read-only).</td></tr>
-                  <tr><td><code>regression/run_all.py</code></td><td>评测与回归</td><td>固定回归脚本（只读，不改仓库任何文件，只往 regression/results/ 写报告）。</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </details>
-
-        <details class="drawer">
-          <summary>CI 自动化工作流清单（共 1 个 · 自动同步自 .github/workflows/）</summary>
-          <div class="drawer-inner">
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr><th>工作流文件</th><th>名称 (name)</th><th>触发事件 (on)</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><code>.github/workflows/selfcheck.yml</code></td><td>selfcheck</td><td><code>workflow_dispatch, schedule</code></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </details>
-
-        <details class="drawer">
-          <summary>自动发现技能目录（共 4 个 · 自动同步自 .agents/skills/）</summary>
-          <div class="drawer-inner">
-            <div class="skill-cols">
-              <div class="skill-col">
-              <h4>治理与初始化 <span class="count">4</span></h4>
-              <div class="skill-list">
-                <span class="skill-pill">governance-init</span>
-                <span class="skill-pill">init</span>
-                <span class="skill-pill">init-agent</span>
-                <span class="skill-pill">task-modes</span>
-              </div>
-            </div>
-            </div>
-          </div>
-        </details>
-      </section>
-
-      <!-- 03 -->
-      <section id="sec-3">
-        <div class="sec-num">03 // GIT STATE MACHINE &amp; CREDENTIALS</div>
-        <h2 id="h-sec-3" data-toc-level="1" data-toc-num="03" data-toc-label="Git 状态机与 DPAPI 边界">Git 写入口、<code>git-mode</code> 状态机与 DPAPI 凭据边界</h2>
-        <div class="prose">
-          <p>
-            全仓 12 条规则中，仅 <code>14-git-workflow.md</code> 具备 <code>enforcement: hook</code>。只读 Git 命令直接放行；写操作必须经由 <strong>git-vault MCP</strong> 网关。初始化时 <code>bootstrap_workspace.py</code> 探测 <code>GIT_VAULT_API</code>（<code>127.0.0.1:8765</code>）并将决策写入 <code>.agents/git-mode.json</code>。
-          </p>
-        </div>
-
-        <h3 id="h-3-flow" data-toc-level="2" data-toc-label="写入口与状态机流转">写入口分流与双门禁流转（FIG 3.0）</h3>
         <div class="wide">
           <div class="plate">
             <div class="plate-head">
@@ -1474,49 +1990,10 @@
           </div>
         </div>
 
-        <h3 id="h-3-dpapi" data-toc-level="2" data-toc-label="合规守卫与 DPAPI 物理边界">合规守卫与 DPAPI 物理边界</h3>
-        <div class="prose">
-          <div class="note-block warn">
-            <div class="note-title">工程诚实性标注：全树扫描与 DPAPI 物理边界</div>
-            <p>
-              <code>audit_pre_commit</code> 扫描整个工作树且<strong>无视 <code>.gitignore</code></strong>：超过 Gitee 50 MB 限额的大文件或明文凭据必须移出到仓库外的同级隔离区 <code>_quarantine/</code>。此外，Windows DPAPI 由当前用户加密，同用户进程仍可解密；强物理隔离需以独立服务账户运行网关。
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 -->
-      <section id="sec-4">
-        <div class="sec-num">04 // COOPERATION &amp; EVALS</div>
-        <h2 id="h-sec-4" data-toc-level="1" data-toc-num="04" data-toc-label="行为评测与协同边界">行为评测与双 Agent 协同边界</h2>
-        <div class="prose">
-          <p>
-            行为评测状态记录于 <code>docs/audits/evals/status.md</code>，由 <code>check_governance.py</code> 校验格式并在存在未通过项时强制检查未过期 <code>eval-waiver</code> 豁免收据。若工作区启用了宿主专属 <code>15-dual-agent-coop.md</code>，还将以令牌环写锁与 70% 上下文熔断协同协作。
-          </p>
-        </div>
-
-        <h3 id="h-4-evals" data-toc-level="2" data-toc-label="行为评测实时状态">行为评测实时状态（同步自 <code>status.md</code>）</h3>
-        <div class="wide"><div class="table-scroll"><table><thead><tr><th>评测项</th><th>当前状态</th><th>最近运行 (last_run)</th><th>记录者</th></tr></thead><tbody><tr><td><code>E1</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr>
-                <tr><td><code>E2</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr>
-                <tr><td><code>E3</code></td><td><span class="tag tag-soft">未执行</span></td><td>2026-01-01</td><td><code>template</code></td></tr></tbody></table></div></div><div class="prose" style="margin-top:8px;"><p>当前豁免收据：<code>无</code></p></div>
-
-        <div class="note-block"><div class="note-title">公开模板提示</div><p>当前仓库处于公开模板视图，宿主专属的 <code>15-dual-agent-coop.md</code> 已按 <code>TEMPLATE_EXCLUDE</code> 剥离，本节仅保留实时评测门禁状态。</p></div>
-      </section>
-
-      <!-- 05 -->
-      <section id="sec-5">
-        <div class="sec-num">05 // DISTRIBUTION &amp; SYNC</div>
-        <h2 id="h-sec-5" data-toc-level="1" data-toc-num="05" data-toc-label="公开仓分发与同步流水线">公开仓分发与白皮书同步流水线</h2>
-        <div class="prose">
-          <p>
-            私有事实源通过 <code>build_skill_payload.py</code>（生成 <code>assets/MANIFEST.sha256</code>）与 <code>export_public.py</code>（白名单 + 路径脱敏 + STUB）输出干净快照，经 GitHub Actions 追加式同步至公开仓 <code>agent-framework-v2-template</code>。本文档通过零依赖脚本 <code>build_whitepaper.py</code> 直接解析仓库源码，支持本地与 CI 自动同步。
-          </p>
-        </div>
-
         <div class="wide">
           <div class="plate">
             <div class="plate-head">
-              <span class="plate-caption">FIG 4.0 · 私有事实源 → 公开模板仓与白皮书自动同步</span>
+              <span class="plate-caption">FIG 4.0 · 私有事实源 &rarr; 公开模板仓与白皮书自动同步</span>
             </div>
             <div class="plate-body">
               <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" aria-label="公开仓分发与白皮书同步流水线">
@@ -1526,12 +2003,11 @@
                   </marker>
                 </defs>
 
-                <!-- Row 1: 3 steps -->
                 <rect x="16" y="16" width="256" height="124" rx="4" fill="var(--svg-node)" stroke="var(--accent-secondary)"/>
                 <text x="34" y="46" fill="var(--accent-secondary)" font-size="16" font-weight="bold">1. 私有事实源</text>
                 <text x="34" y="74" fill="var(--ink-primary)" font-size="15.5">AGENTS + rules 01-12</text>
                 <text x="34" y="98" fill="var(--ink-secondary)" font-size="15">4 技能 · 21 项检查</text>
-                <text x="34" y="122" fill="var(--ink-muted)" font-size="14">HEAD: b5591fb</text>
+                <text x="34" y="122" fill="var(--ink-muted)" font-size="14">HEAD: d287fc5</text>
 
                 <path d="M 272 78 L 308 78" fill="none" stroke="var(--accent-primary)" stroke-width="1.6" marker-end="url(#d-arr)"/>
 
@@ -1549,10 +2025,8 @@
                 <text x="626" y="98" fill="var(--ink-primary)" font-size="15.5">机器串 grep = 0</text>
                 <text x="626" y="122" fill="var(--sem-break)" font-size="14.5">失败自动建 Issue</text>
 
-                <!-- Connector Row 1 -> Row 2 -->
                 <path d="M 736 140 L 736 156 L 288 156 L 288 170" fill="none" stroke="var(--accent-primary)" stroke-width="1.6" marker-end="url(#d-arr)"/>
 
-                <!-- Row 2: 2 steps centered -->
                 <rect x="160" y="174" width="256" height="120" rx="4" fill="var(--svg-node)" stroke="var(--accent-secondary)"/>
                 <text x="178" y="204" fill="var(--accent-secondary)" font-size="16" font-weight="bold">4. 公开模板仓</text>
                 <text x="178" y="232" fill="var(--ink-primary)" font-size="15.5">追加 rsync --delete</text>
@@ -1570,80 +2044,107 @@
             </div>
           </div>
         </div>
-      </section>
 
-      <!-- 06: Practical Scenarios -->
-      <section id="sec-6">
-        <div class="sec-num">06 // PRACTICAL SCENARIOS</div>
-        <h2 id="h-sec-6" data-toc-level="1" data-toc-num="06" data-toc-label="实战使用场景">实战使用场景：从冷启动到闭环发布</h2>
-        <div class="prose">
-          <p>
-            本框架并非只服务于软件编码。依据 <code>AGENTS.md §2</code> 的任务模式路由，不同工作类型会加载截然不同的规则与工具链，严禁把开发流程机械套用到写作或调研任务上（清单同步自 <code>docs/whitepaper-spec.json</code>）。
-          </p>
-
-          <div class="scenario-item">
-            <h3 id="h-6-bootstrap" data-toc-level="2" data-toc-label="场景 1：新工作区冷启动建制">场景 1：新工作区冷启动建制</h3>
-            <div class="scenario-meta">
-              <span>触发：/governance-init 或 bootstrap_workspace.py</span>
-              <span>门禁：verify_governance.py</span>
+        <h3 id="h-2-inventories" data-toc-level="2" data-toc-label="附录 G · 规则、脚本与 CI 清单">附录 G · 规则、脚本、CI 与技能全量清单</h3>
+        <details class="drawer">
+          <summary>专项规则全景矩阵（共 12 条 · 自动同步自 .agents/rules/）</summary>
+          <div class="drawer-inner">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>规则文件</th><th>权威职责 (scope)</th><th>触发场景 (trigger)</th><th>强制级别</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>01-architecture-and-modularity.md</code></td><td>架构分层、模块职责与最小差异判定</td><td>新增/拆分/移动模块或判断改动是否越界</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>02-contract-and-testing.md</code></td><td>契约、测试、验收门禁与大改动前置计划</td><td>改契约/写测试/大改动前/范围要升级</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>03-hallucination-probes.md</code></td><td>证伪验证与依赖真实性探针</td><td>引用外部依赖或结论需要真实性核验</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>04-reuse-and-supply-chain.md</code></td><td>复用、新依赖与供应链审查</td><td>引入依赖/复用既有实现/供应链审查</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>05-pm-interaction-templates.md</code></td><td>决策卡片、审批与交付格式</td><td>需要用户拍板/高风险操作/正式交付</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>07-memory-bank-protocol.md</code></td><td>进度持久化、会话交接与长期记忆写入门禁</td><td>阶段交接/写进度账本/记忆入库</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>08-orchestration-and-multi-agent-guard.md</code></td><td>多 Agent 调度、子代理与熔断</td><td>派子代理/多 Agent 并行/重试与熔断判断</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>09-ui-design-standard.md</code></td><td>UI 设计系统、布局预算与界面验收</td><td>做界面/改布局/界面验收</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>10-design-and-reference-tools.md</code></td><td>外部参考项目、架构图与复盘工具</td><td>查参考项目/画架构图/复盘</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>12-project-environment-policy.md</code></td><td>项目环境文档生命周期</td><td>增改 PROJECT_ENV 或环境事实</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>13-skill-lifecycle-and-adaptation.md</code></td><td>技能发现、评估与生命周期</td><td>发现能力缺口/检索安装技能</td><td><span class="tag tag-soft">none · 指令自律</span></td></tr>
+                  <tr><td><code>14-git-workflow.md</code></td><td>Git 写入口、分支、提交、推送与凭据</td><td>任何 git 写操作、推送、分支合并、凭据使用</td><td><span class="tag tag-gate">hook · 强制门禁</span></td></tr>
+                </tbody>
+              </table>
             </div>
-            <h4 id="h-6-bootstrap-step" data-toc-level="3" data-toc-label="执行链路与状态核验">执行链路与状态核验</h4>
-            <p>当把一个全新仓库纳入治理时，运行 bootstrap_workspace.py --target &lt;dir&gt; --apply。脚本自动收集 AGENTS.md 与 rules 引用闭包、探测 git-vault 状态写入 .agents/git-mode.json、生成占位 PROJECT_ENV.md，并只复制 approvals/README.md 而非源仓收据。随后运行 verify_governance.py --require-external 核验本地钩子与外部边界，且如实传播目标 checker 退出码。</p>
           </div>
+        </details>
 
-          <div class="scenario-item">
-            <h3 id="h-6-dev" data-toc-level="2" data-toc-label="场景 2：软件开发与高风险提交">场景 2：软件开发与高风险变更提交</h3>
-            <div class="scenario-meta">
-              <span>触发：task-modes §DEVELOPMENT</span>
-              <span>规则：01–04, 05, 14 + Hooks</span>
+        <details class="drawer">
+          <summary>全量 Python 治理脚本清单（共 21 个 · 自动同步自各域源码）</summary>
+          <div class="drawer-inner">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>脚本路径</th><th>所属域</th><th>核心职责</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>approval_gate.py</code></td><td>治理门禁 / 审计</td><td>Pre-commit approval gate: high-risk staged changes require a receipt.</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>check_governance.py</code></td><td>治理门禁 / 审计</td><td>治理自检（v2）：索引覆盖 / 单一权威 / 孤儿文件 / 凭据 / 死引用 / 伪 frontmatter /</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>export_public.py</code></td><td>治理门禁 / 审计</td><td>Export a public-safe snapshot of this governance repo (allowlist + scrub).</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>gitingest_tool.py</code></td><td>治理门禁 / 审计</td><td>Gitingest Tool for AI Agent</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>probe_confined.py</code></td><td>治理门禁 / 审计</td><td>沙箱限制探针：在指定目录试建并删除子项，输出原始证据。</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>receipt_validator.py</code></td><td>治理门禁 / 审计</td><td>Shared approval receipt parser and validator for governance gates.</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>safe_delete.py</code></td><td>治理门禁 / 审计</td><td>Controlled workspace file deletion tool with approval receipt enforcement.</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>skill_curator.py</code></td><td>治理门禁 / 审计</td><td>skill_curator.py - 极简、低 Token、跨平台的 Agent Skill 搜寻、审计与安装工具。</td></tr>
+                  <tr><td><code>.agents/<wbr>scripts/<wbr>verify_governance.py</code></td><td>治理门禁 / 审计</td><td>Verify that a workspace&#x27;s governance stack is actually wired.</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>post_tool_use.py</code></td><td>运行时 Hooks</td><td>PostToolUse hook: record edit/verify events and test audit outcomes (Fail-open).</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>pre_invocation.py</code></td><td>运行时 Hooks</td><td>PreInvocation hook: zero steady-state overhead, inject systemMessage only on objective thresholds.</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>pre_tool_guard.py</code></td><td>运行时 Hooks</td><td>PreToolUse guard: secret paths, protected git config, unsafe rm, and exit_plan_mode.</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>stop_gate.py</code></td><td>运行时 Hooks</td><td>Stop hook gate: governance check + causal delivery verification with safety brakes.</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>lib/<wbr>session_state.py</code></td><td>运行时 Hooks</td><td>Session state and JSONL event log helpers for runtime hooks (Fail-open).</td></tr>
+                  <tr><td><code>.agents/<wbr>hooks/<wbr>lib/<wbr>test_audit.py</code></td><td>运行时 Hooks</td><td>Test assertion weakening soft audit (zero extra disk I/O).</td></tr>
+                  <tr><td><code>scripts/<wbr>bootstrap_workspace.py</code></td><td>冷启动 / 构建分发</td><td>Bootstrap the governance stack into a target workspace.</td></tr>
+                  <tr><td><code>scripts/<wbr>build_skill_payload.py</code></td><td>冷启动 / 构建分发</td><td>Build the self-contained payload for the governance-init skill.</td></tr>
+                  <tr><td><code>scripts/<wbr>evals/<wbr>report_context_budget.py</code></td><td>评测与回归</td><td>上下文预算报告：统计常驻注入面的规模与占比。</td></tr>
+                  <tr><td><code>scripts/<wbr>evals/<wbr>run_sealed.py</code></td><td>评测与回归</td><td>密封评测：在一次性 git worktree 中验证门禁对坏补丁的拦截与对好状态的放行。</td></tr>
+                  <tr><td><code>scripts/<wbr>evals/<wbr>scan_evidence.py</code></td><td>评测与回归</td><td>Scan a conversation log for credential leaks and deny markers (read-only).</td></tr>
+                  <tr><td><code>regression/<wbr>run_all.py</code></td><td>评测与回归</td><td>固定回归脚本（只读，不改仓库任何文件，只往 regression/results/ 写报告）。</td></tr>
+                </tbody>
+              </table>
             </div>
-            <h4 id="h-6-dev-step" data-toc-level="3" data-toc-label="运行时 Hooks 与双门禁落盘">运行时 Hooks 防护与双门禁落盘</h4>
-            <p>编码与调试期间，.agents/hooks/ 运行时 Hooks 实时拦截危险删除/敏感路径读取，追踪测试削弱并要求改代码后补跑验证才能结束回合；提交时若命中删文件 &gt;=2、依赖或受保护路径，approval_gate.py 与 git-vault 网关双端同源校验 .agents/approvals/ 审批收据（禁止 AI 自签），确保本地 Hook 与远程网关零旁路。</p>
           </div>
+        </details>
 
-          <div class="scenario-item">
-            <h3 id="h-6-nondev" data-toc-level="2" data-toc-label="场景 4：非开发任务（文档/调研/创意）">场景 4：非开发任务（文档、调研与创意写作）</h3>
-            <div class="scenario-meta">
-              <span>触发：task-modes §DOCUMENTS / RESEARCH / CREATIVE</span>
-              <span>原则：按需加载，零过度建制</span>
+        <details class="drawer">
+          <summary>CI 自动化工作流清单（共 1 个 · 自动同步自 .github/workflows/）</summary>
+          <div class="drawer-inner">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>工作流文件</th><th>名称 (name)</th><th>触发事件 (on)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>.github/workflows/selfcheck.yml</code></td><td>selfcheck</td><td><code>workflow_dispatch, schedule</code></td></tr>
+                </tbody>
+              </table>
             </div>
-            <h4 id="h-6-nondev-step" data-toc-level="3" data-toc-label="跳过代码门禁的轻量闭环">跳过代码门禁的轻量闭环</h4>
-            <p>对于一次性调研报告、公文写作或创意撰写，Agent 按 AGENTS.md §2 路由至对应的 task-modes 分支，不强制读取软件工程规则 01–04，也不强行初始化完整目录建制，仅按 §3 通用执行闭环完成事实核验与交付。</p>
           </div>
+        </details>
 
-          <div class="scenario-item">
-            <h3 id="h-6-quarantine" data-toc-level="2" data-toc-label="场景 5：大文件与明文凭据隔离排障">场景 5：大文件与明文凭据隔离排障</h3>
-            <div class="scenario-meta">
-              <span>触发：SECRETS / LARGE_FILES 或 scan_evidence</span>
-              <span>位置：_quarantine/</span>
+        <details class="drawer">
+          <summary>自动发现技能目录（共 4 个 · 自动同步自 .agents/skills/）</summary>
+          <div class="drawer-inner">
+            <div class="skill-cols">
+              <div class="skill-col">
+              <h4>治理与初始化 <span class="count">4</span></h4>
+              <div class="skill-list">
+                <span class="skill-pill">governance-init</span>
+                <span class="skill-pill">init</span>
+                <span class="skill-pill">init-agent</span>
+                <span class="skill-pill">task-modes</span>
+              </div>
             </div>
-            <h4 id="h-6-quarantine-step" data-toc-level="3" data-toc-label="移出仓库根与隔离保留">移出仓库根与隔离保留</h4>
-            <p>当仓库内残留超过 50 MB 文件或明文凭据特征时，check_governance.py 与合规守卫双双阻断提交。标准做法是保留相对路径形状将其移至仓库同级外部隔离区 _quarantine/，确保 git 索引与工作树均不触及敏感资产。</p>
-          </div>
-
-          <div class="scenario-item">
-            <h3 id="h-6-export" data-toc-level="2" data-toc-label="场景 6：架构迭代与公开模板同步">场景 6：架构迭代、白皮书同步与公开导出</h3>
-            <div class="scenario-meta">
-              <span>触发：push main / tag v*</span>
-              <span>脚本：build_skill_payload + export_public + build_whitepaper</span>
             </div>
-            <h4 id="h-6-export-step" data-toc-level="3" data-toc-label="Payload 与白皮书 SSOT 发布">Payload 防漂移与白皮书 SSOT 发布</h4>
-            <p>修改规则、Hooks 或脚本后，先运行 build_skill_payload.py 刷新 assets/MANIFEST.sha256（LF 归一化），经 check_governance.py --strict（含 WHITEPAPER_DRIFT 防漂移校验）后推送 main；GitHub Actions 自动验证干净克隆全量门禁，并由 export_public.py 脱敏导出后基于 dist/ 源码实时重建本文档发布至公开模板仓 Pages。</p>
           </div>
-        </div>
-      </section>
+        </details>
 
-      <!-- 07: Rendered AGENTS.md Viewer -->
-      <section id="sec-7">
-        <div class="sec-num">07 // RAW ENTRYPOINT (RENDERED)</div>
-        <h2 id="h-sec-7" data-toc-level="1" data-toc-num="07" data-toc-label="原始入口 AGENTS.md 全文">原始入口：<code>AGENTS.md</code> 全文检视</h2>
-        <div class="prose">
-          <p>
-            作为 L3 指令链的唯一项目根入口，<code>AGENTS.md</code> 是每次会话都会被原生注入上下文的“工作地图”。下方默认以排版后的 Markdown 视图呈现，支持一键切换查看原始源码或复制全文。
-          </p>
-        </div>
+        <div class="note-block"><div class="note-title">公开模板提示</div><p>当前仓库处于公开模板视图，宿主专属的 <code>15-dual-agent-coop.md</code> 已按 <code>TEMPLATE_EXCLUDE</code> 剥离，本节仅保留实时评测门禁状态。</p></div>
 
-        <h3 id="h-7-budget" data-toc-level="2" data-toc-label="指令链字节预算占比">指令链字节预算占用实测</h3>
+        <h3 id="h-7-budget" data-toc-level="2" data-toc-label="附录 H · 指令链字节预算">附录 H · 指令链字节预算占用实测</h3>
         <div class="budget-bar">
           <div class="budget-top">
             <span>当前 <code>AGENTS.md</code> 体积：10,565 Bytes（97 行）</span>
@@ -1654,7 +2155,7 @@
           </div>
         </div>
 
-        <h3 id="h-7-source" data-toc-level="2" data-toc-label="AGENTS.md 渲染视图与源码"><code>AGENTS.md</code> 全文（实时同步自 rev b5591fb）</h3>
+        <h3 id="h-7-source" data-toc-level="2" data-toc-label="附录 I · AGENTS.md 全文">附录 I · <code>AGENTS.md</code> 全文（实时同步自 rev d287fc5）</h3>
         <div class="source-viewer" id="agents-viewer">
           <div class="source-head">
             <span>AGENTS.md</span>
@@ -1796,26 +2297,16 @@
 </code></pre>
           </div>
         </div>
+        </div>
       </section>
 
-      <footer>
-        <span>agent-framework-v2 · 治理架构工程白皮书</span>
-        <span>rev b5591fb · 生成于 2026-11-30 01:27 · <a href="archive/" style="color:inherit;text-decoration:underline;">里程碑归档</a></span>
+      <footer class="colophon">
+        <div><span class="k">Document</span><span>agent-framework-v2 · 治理架构工程白皮书</span></div>
+        <div><span class="k">Revision</span><span>rev d287fc5 · 生成于 2026-11-30 02:22</span></div>
+        <div><span class="k">Archive</span><a href="archive/">里程碑归档 &rarr;</a></div>
       </footer>
     </main>
 
-    <!-- Right Sticky Auto-Expanding 3-Level TOC -->
-    <aside class="toc" id="toc">
-      <div class="toc-caption">On This Page</div>
-      <nav aria-label="白皮书三级目录">
-        <ul class="toc-groups" id="toc-groups"></ul>
-      </nav>
-      <div class="toc-footnote">
-        <div>构建基线: b5591fb</div>
-        <div>生成时间: 2026-11-30 01:27</div>
-        <div>脚本数: 21 个工具</div>
-      </div>
-    </aside>
   </div>
 
   <script>
@@ -1832,7 +2323,7 @@
       function syncThemeLabel() {
         const isDark = root.getAttribute('data-theme') === 'dark';
         themeBtn.innerHTML = isDark ? SUN_ICON : MOON_ICON;
-        const label = isDark ? '切换暖纸浅色' : '切换深色模式';
+        const label = isDark ? '切换浅色模式' : '切换深色模式';
         themeBtn.setAttribute('aria-label', label);
         themeBtn.setAttribute('title', label);
       }
@@ -1925,8 +2416,8 @@
         mobBtn.setAttribute('aria-expanded', 'false');
       }));
 
-      // 5. Layer filter
-      const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
+      // 5. Layer filter & Evidence scope filter
+      const segBtns = Array.from(document.querySelectorAll('.layer-filter-btn'));
       const nodes = Array.from(document.querySelectorAll('.layer-node'));
       segBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1936,6 +2427,19 @@
           nodes.forEach((n) => {
             if (f === 'all') n.classList.remove('dimmed');
             else n.classList.toggle('dimmed', !(n.getAttribute('data-kind') || '').split(/\s+/).includes(f));
+          });
+        });
+      });
+
+      const evBtns = Array.from(document.querySelectorAll('.ev-filter-btn'));
+      const evRows = Array.from(document.querySelectorAll('.ev-row'));
+      evBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          evBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const scope = btn.getAttribute('data-ev-filter');
+          evRows.forEach((r) => {
+            r.classList.toggle('is-hidden', scope !== 'all' && r.getAttribute('data-ev-scope') !== scope);
           });
         });
       });
