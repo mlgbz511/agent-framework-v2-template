@@ -453,7 +453,7 @@
       "title": "L7 · Runtime Hooks & Local Interceptors",
       "carrier": ".agents/hooks/ + cc-safety-net + .githooks/",
       "channel": "PreToolUse/PostToolUse/PreInvocation/Stop + pre-commit/commit-msg",
-      "evidence": ".agents/hooks/hooks.json & .githooks/",
+      "evidence": ".agents/hooks.json & .githooks/",
       "kind": "hard",
       "has_break": true,
       "summary_lines": [

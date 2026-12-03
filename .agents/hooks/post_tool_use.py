@@ -45,21 +45,32 @@ VERIFY_CMD_RE = re.compile(
     r"report_context_budget\.py|approval_gate\.py|test_hooks\.py)\b",
     re.IGNORECASE,
 )
+GOV_TOUCH_RE = re.compile(
+    r"(?:^|/)(?:AGENTS\.md|\.agents/|\.githooks/|docs/|scripts/|regression/)",
+    re.IGNORECASE,
+)
 
 
 def _norm_tool(name):
     return re.sub(r"[-_]", "", str(name or "")).lower()
 
 
+def _norm_rel_path(fp):
+    p = posixpath.normpath(str(fp or "").replace("\\", "/").strip())
+    while p.startswith("./"):
+        p = p[2:]
+    return p
+
+
 def _is_tmp_segment(fp):
-    parts = posixpath.normpath(fp.replace("\\", "/")).lstrip("./").split("/")
+    parts = _norm_rel_path(fp).split("/")
     return ".tmp" in parts
 
 
 def _extract_path(tool_input):
     if not isinstance(tool_input, dict):
         return ""
-    for key in ("file_path", "path", "Path", "TargetFile", "file"):
+    for key in ("AbsolutePath", "file_path", "path", "Path", "TargetFile", "file"):
         val = tool_input.get(key)
         if isinstance(val, str) and val.strip():
             return val.strip()
@@ -95,10 +106,19 @@ def _extract_exit_code(payload):
 def _is_plan_write_denied(payload):
     for container in (payload, payload.get("toolResponse"), payload.get("tool_response"), payload.get("result")):
         if isinstance(container, dict):
-            text = str(container.get("error") or container.get("message") or "")
-            if "plan" in text.lower() and ("denied" in text.lower() or "read-only" in text.lower() or "只读" in text):
+            text = str(container.get("error") or container.get("message") or "").lower()
+            if "editing tools are refused" in text:
+                return True
+            if "plan" in text and ("denied" in text or "read-only" in text or "refused" in text or "只读" in text):
                 return True
     return False
+
+
+def _command_sig(cmd):
+    tokens = str(cmd or "").strip().split()
+    if len(tokens) >= 2 and tokens[0].lower() in ("python", "python3", "npm", "pnpm", "git"):
+        return " ".join(tokens[:2])
+    return tokens[0] if tokens else "cmd"
 
 
 def run_post_tool_use(raw_input, env=None, now_ms=None):
@@ -114,10 +134,22 @@ def run_post_tool_use(raw_input, env=None, now_ms=None):
     tool_call = payload.get("toolCall") if isinstance(payload.get("toolCall"), dict) else {}
     tool_name = str(payload.get("tool_name") or tool_call.get("name") or "").strip()
     tool_norm = _norm_tool(tool_name)
-    tool_input = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else (tool_call.get("input") or {})
+    if isinstance(payload.get("tool_input"), dict):
+        tool_input = payload["tool_input"]
+    elif isinstance(tool_call.get("args"), dict):
+        tool_input = tool_call["args"]
+    elif isinstance(tool_call.get("input"), dict):
+        tool_input = tool_call["input"]
+    else:
+        tool_input = {}
     step_idx = _extract_step_idx(payload)
     ts = int(now_ms if now_ms is not None else time.time() * 1000)
-    user_text = str(payload.get("lastUserMessage") or payload.get("userInput") or "")
+    user_text = str(
+        payload.get("lastUserInput")
+        or payload.get("lastUserMessage")
+        or payload.get("userInput")
+        or ""
+    )
 
     events = []
     state_updates = {}
@@ -129,9 +161,14 @@ def run_post_tool_use(raw_input, env=None, now_ms=None):
             events.append({"kind": "plan_write_denied", "stepIdx": step_idx, "ts": ts, "file": fp})
             state_updates["plan_write_denied"] = True
             state_updates["plan_approved"] = False
-        elif fp and SOURCE_EXT_RE.search(fp) and not _is_tmp_segment(fp):
-            events.append({"kind": "code_edit", "stepIdx": step_idx, "ts": ts, "file": fp})
-            audit_target = fp
+        elif fp and not _is_tmp_segment(fp):
+            norm_fp = _norm_rel_path(fp)
+            if GOV_TOUCH_RE.search(norm_fp):
+                state_updates["touched_files"] = True
+            if SOURCE_EXT_RE.search(fp):
+                events.append({"kind": "code_edit", "stepIdx": step_idx, "ts": ts, "file": fp})
+                audit_target = fp
+                state_updates["touched_files"] = True
 
     elif tool_name in CMD_TOOLS or tool_norm in _CMD_NORM:
         cmd = str(tool_input.get("command") or tool_input.get("CommandLine") or "")
@@ -142,15 +179,20 @@ def run_post_tool_use(raw_input, env=None, now_ms=None):
             wm = SHELL_WRITE_FILE_RE.search(cmd)
             if wm:
                 wfp = wm.group(1)
-                if SOURCE_EXT_RE.search(wfp) and not _is_tmp_segment(wfp):
-                    events.append({"kind": "code_edit", "stepIdx": step_idx, "ts": ts, "file": wfp})
+                if not _is_tmp_segment(wfp):
+                    norm_wfp = _norm_rel_path(wfp)
+                    if GOV_TOUCH_RE.search(norm_wfp):
+                        state_updates["touched_files"] = True
+                    if SOURCE_EXT_RE.search(wfp):
+                        events.append({"kind": "code_edit", "stepIdx": step_idx, "ts": ts, "file": wfp})
+                        state_updates["touched_files"] = True
         if rc != 0:
-            tokens = cmd.strip().split()
-            sig = " ".join(tokens[:2]) if len(tokens) >= 2 and tokens[0].lower() in ("python", "python3", "npm", "pnpm", "git") else (tokens[0] if tokens else "cmd")
+            sig = _command_sig(cmd)
             events.append({"kind": "command_fail", "stepIdx": step_idx, "ts": ts, "sig": sig})
             state_updates["_fail_sig"] = sig
         else:
-            state_updates["_fail_reset"] = True
+            state_updates["_pass_sig"] = _command_sig(cmd)
+            state_updates["_pass_is_verify"] = bool(VERIFY_CMD_RE.search(cmd))
 
     if not events and not state_updates:
         return {}
@@ -188,7 +230,9 @@ def run_post_tool_use(raw_input, env=None, now_ms=None):
 
             if events:
                 append_events(state_dir, conv_id, events)
-            if "_fail_reset" in state_updates:
+            if state_updates.get("_pass_is_verify") or (
+                "_pass_sig" in state_updates and state.get("last_fail_sig") == state_updates["_pass_sig"]
+            ):
                 state["fail_streak"] = 0
                 state["last_fail_sig"] = ""
             elif "_fail_sig" in state_updates:

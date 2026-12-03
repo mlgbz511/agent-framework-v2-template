@@ -19,6 +19,8 @@ jobs:
           python-version: '3.x'
       - name: governance checker
         run: python .agents/scripts/check_governance.py --strict
+      - name: runtime hook unit & adversarial tests
+        run: python -B scripts/evals/test_hooks.py
       - name: credential pattern scan
         run: |
           python - <<'PY'

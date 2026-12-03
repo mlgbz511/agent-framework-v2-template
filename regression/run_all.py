@@ -25,6 +25,7 @@ MACHINE_PAT = re.compile("agy" + "WKS" + r"|C:[/\\]Us" + "ers" + "|M" + "LT")
 EXPECTED_FILES = [
     ("scripts/evals/scan_evidence.py", "docs/audits/p1-eval-plan.md 的 E2 评测依赖它"),
     ("scripts/build_skill_payload.py", "check_governance.py 的 SKILL_PAYLOAD 检查提示要运行它"),
+    ("scripts/evals/test_hooks.py", "运行时 Hooks 协议与对抗单测"),
 ]
 
 
@@ -112,8 +113,19 @@ def check_expected_files():
     return ("PASS" if not missing else "FAIL"), ("全部存在" if not missing else "缺失：" + "；".join(missing))
 
 
+def check_hooks_tests():
+    test_script = os.path.join(ROOT, "scripts", "evals", "test_hooks.py")
+    if not os.path.exists(test_script):
+        return "FAIL", "scripts/evals/test_hooks.py 不存在"
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    p = subprocess.run([sys.executable, "-B", test_script], cwd=ROOT, env=env, capture_output=True, timeout=120)
+    out = (p.stdout + p.stderr).decode("utf-8", "replace").strip()
+    return ("PASS" if p.returncode == 0 else "FAIL"), out[-1500:]
+
+
 CHECKS = [
     ("governance_strict", "治理静态检查（check_governance.py --strict）", check_governance),
+    ("hooks_tests", "运行时 Hooks 单测（scripts/evals/test_hooks.py）", check_hooks_tests),
     ("secret_scan", "凭据特征扫描", check_secrets),
     ("machine_strings", "机器特有字符串扫描", check_machine_strings),
     ("expected_files", "被引用文件是否存在", check_expected_files),

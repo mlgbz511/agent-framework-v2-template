@@ -78,7 +78,7 @@
 ### 5.2 核心脚本与资产
 
 - 治理脚本 `.agents/scripts/`：`check_governance.py` 自检、`approval_gate.py` 审批收据、`verify_governance.py` 生效核验、`safe_delete.py` 受控删除、`probe_confined.py` 沙箱探针、`skill_curator.py` 技能检索、`gitingest_tool.py` 仓库摘要、`export_public.py` 公开导出（读当：改 .agents/ 或本文件后自检/受控删除/导出）
-- 运行时门禁与回归：`.agents/hooks/`、`regression/run_all.py`、`regression/cases/`（读当：核对门禁是否真的生效/跑回归）
+- 运行时门禁与回归：`.agents/hooks.json`、`.agents/hooks/`、`regression/run_all.py`、`regression/cases/`（读当：核对门禁是否真的生效/跑回归）
 - 初始化、评测与预算：`scripts/bootstrap_workspace.py`、`scripts/build_skill_payload.py`、`scripts/evals/`（读当：新工作区部署治理栈/重建技能 payload/评测证据、上下文预算与密封用例）
 - 部署与网络：`docs/deploy.md`、`docs/prereqs.md`、`docs/network-policy-template.md`（非强制参考模板；网络隔离须由代理/沙箱层实现）（读当：部署治理栈/核对机器级依赖/需要网络策略参考）
 - 治理地图、台账与审批：`docs/governance-map.md`、`docs/environment-todo.md`、`.agents/approvals/`、`docs/audits/evals/`、`docs/plans/`（读当：查治理层结构/断点/执行状态；提交删除或受保护改动前；查评测状态与工单草案）

@@ -13,7 +13,7 @@ version: 1
 
 - 提交、推送、分支、合并、标签、回退**只经 git-vault MCP 工具**：vault_commit_push、vault_git_status、vault_git_branch、vault_git_merge。
 - 只读 git（status、diff、log、show、blame）可直接使用，不经网关。
-- 无 git-vault 的环境不自动降级：先探测 `/api/status`。离线时只有两条路——运行 `外部 git-vault 安装流程` 安装，或按 §1.1 显式备案；不得静默改用裸 git。
+- 无 git-vault 的环境不自动降级：先探测 `/api/status`。若本机已存在 `<path>/...` 且 `http://127.0.0.1:8765/api/status` 离线（含空闲 600s 自动退出后），允许 Agent 在提交、写操作或严格自检前主动尝试后台拉起该本地网关并复检 `/api/status`；仍不可用或确未安装时，只有两条路——运行 `外部 git-vault 安装流程` 安装，或按 §1.1 显式备案；不得静默改用裸 git。
 - 裸写由 cc-safety-net rulebook 拦截；拦截失效也要按本规则执行，不得把"没拦住"当作许可。
 
 ### 1.1 备案例外（唯一合法降级）

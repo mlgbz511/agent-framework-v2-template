@@ -611,17 +611,17 @@ if os.path.exists(WP_SPEC):
             add("WARN", "WHITEPAPER_DRIFT", "docs/whitepaper-spec.json 的 breakpoints 为空或缺少必填字段（id/title/impact）")
         tracked = wp.get("tracked_components") or {}
         actual_events = set()
-        hooks_cfg_path = os.path.join(ROOT, ".agents/hooks/hooks.json")
+        hooks_cfg_path = os.path.join(ROOT, ".agents/hooks.json")
         if os.path.exists(hooks_cfg_path):
             try:
                 actual_events = set((json.load(io.open(hooks_cfg_path, "r", encoding="utf-8")).get("hooks") or {}).keys())
                 spec_events = set(tracked.get("hook_events") or [])
                 if actual_events != spec_events:
                     add("WARN", "WHITEPAPER_DRIFT",
-                        "whitepaper-spec hook_events 与 .agents/hooks/hooks.json 不一致（spec=%s, hooks=%s）"
+                        "whitepaper-spec hook_events 与 .agents/hooks.json 不一致（spec=%s, hooks=%s）"
                         % (sorted(spec_events), sorted(actual_events)))
             except Exception as e:
-                add("WARN", "WHITEPAPER_DRIFT", "读取 .agents/hooks/hooks.json 校验白皮书漂移失败：%s" % e)
+                add("WARN", "WHITEPAPER_DRIFT", "读取 .agents/hooks.json 校验白皮书漂移失败：%s" % e)
         spec_cats = set(tracked.get("receipt_categories") or [])
         actual_cats = set(RECEIPT_CATEGORIES)
         if spec_cats != actual_cats:

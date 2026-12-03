@@ -194,6 +194,7 @@ def create_default_state():
         "last_stop_event_count": 0,
         "stall_brake_until_seq": -1,
         "governance_block_streak": 0,
+        "touched_files": False,
         "test_weakened_pending": False,
         "test_weakened_reason": "",
         "test_baselines": {},

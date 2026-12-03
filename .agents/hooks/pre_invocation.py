@@ -59,7 +59,7 @@ def run_pre_invocation(raw_input, env=None):
 
             if not notices:
                 return {}
-            return {"injectSteps": [{"systemMessage": " ".join(notices)}]}
+            return {"injectSteps": [{"systemMessage": {"systemMessage": " ".join(notices)}}]}
     except Exception:
         return {}
 

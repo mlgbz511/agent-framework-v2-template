@@ -31,6 +31,9 @@ STOP_ALLOW_REASONS = {
     "MAX_FORCED_INVOCATIONS",
     "MAX_INVOCATIONS",
     "MAX_TOKEN_BUDGET_EXCEEDED",
+    "TERMINAL_STEP_TYPE",
+    "TERMINAL_CUSTOM_HOOK",
+    "INJECTED_RESPONSE",
 }
 
 
@@ -99,56 +102,89 @@ def evaluate_stop(payload, env=None):
         return {"decision": "allow"}
 
     # Safety brakes: never trap cancelled/errored/budget/busy/goal turns
-    stop_reason = str(payload.get("stopReason") or payload.get("stop_reason") or "").strip().upper()
+    stop_reason = str(
+        payload.get("terminationReason")
+        or payload.get("termination_reason")
+        or payload.get("stopReason")
+        or payload.get("stop_reason")
+        or ""
+    ).strip().upper()
     if stop_reason in STOP_ALLOW_REASONS:
         return {"decision": "allow"}
     if payload.get("fullyIdle") is False or payload.get("fully_idle") is False:
         return {"decision": "allow"}
-    user_text = str(payload.get("lastUserMessage") or payload.get("userInput") or "")
+    user_text = str(
+        payload.get("lastUserInput")
+        or payload.get("lastUserMessage")
+        or payload.get("userInput")
+        or ""
+    )
     if user_text.lstrip().startswith("/goal"):
         return {"decision": "allow"}
 
     conv_id = resolve_conv_id(payload, env)
     state_dir = resolve_state_dir(env)
 
-    rc, out = _run_checker()
-    if rc != 0 or "[BLOCK]" in out:
-        if conv_id:
-            try:
-                with with_session_lock(state_dir, conv_id) as acquired:
-                    if acquired:
-                        state = read_state(state_dir, conv_id)
-                        streak = int(state.get("governance_block_streak") or 0) + 1
-                        state["governance_block_streak"] = streak
-                        write_state(state_dir, conv_id, state)
-                        if streak >= 3:
-                            sys.stderr.write("[stop_gate] WARN: governance BLOCK 连续 3 次未消除，触发刹车放行\n")
-                            return {"decision": "allow"}
-            except Exception:
-                pass
-        return {"decision": "continue", "reason": f"治理静态检查存在 BLOCK 项：\n{out[:800]}"}
-
     if not conv_id:
+        rc, out = _run_checker()
+        if rc != 0 or "[BLOCK]" in out:
+            return {"decision": "continue", "reason": f"治理静态检查存在 BLOCK 项：\n{out[:800]}"}
         return {"decision": "allow"}
+
+    has_touched = False
+    try:
+        with with_session_lock(state_dir, conv_id) as acquired:
+            if not acquired:
+                return {"decision": "allow"}
+            state = read_state(state_dir, conv_id)
+            events = read_events(state_dir, conv_id)
+            cur_seq = int(state.get("event_seq") or len(events))
+
+            # 锁存 stall brake：直到出现新事件之前持续 allow，防止 continue -> allow -> continue 振荡
+            if int(state.get("stall_brake_until_seq", -1)) >= cur_seq:
+                write_state(state_dir, conv_id, state)
+                return {"decision": "allow"}
+            if (
+                payload.get("continuationActive") is True
+                and cur_seq <= int(state.get("last_stop_event_count") or 0)
+            ) or (
+                state.get("last_stop_outcome") == "continue"
+                and cur_seq <= int(state.get("last_stop_event_count") or 0)
+            ):
+                state["last_stop_outcome"] = "allow_stall_brake"
+                state["stall_brake_until_seq"] = cur_seq
+                write_state(state_dir, conv_id, state)
+                return {"decision": "allow"}
+
+            has_touched = (
+                bool(state.get("touched_files"))
+                or int(state.get("last_code_edit_seq", -1)) >= 0
+                or any(e.get("kind") == "code_edit" for e in events)
+            )
+    except Exception:
+        return {"decision": "allow"}
+
+    rc, out = _run_checker() if has_touched else (0, "")
 
     try:
         with with_session_lock(state_dir, conv_id) as acquired:
             if not acquired:
                 return {"decision": "allow"}
             state = read_state(state_dir, conv_id)
-            if state.get("governance_block_streak"):
-                state["governance_block_streak"] = 0
             events = read_events(state_dir, conv_id)
             cur_seq = int(state.get("event_seq") or len(events))
-            # 锁存 stall brake：直到出现新事件之前持续 allow，防止 continue -> allow -> continue 振荡
-            if int(state.get("stall_brake_until_seq", -1)) >= cur_seq:
+
+            if rc != 0 or "[BLOCK]" in out:
+                streak = int(state.get("governance_block_streak") or 0) + 1
+                state["governance_block_streak"] = streak
                 write_state(state_dir, conv_id, state)
-                return {"decision": "allow"}
-            if state.get("last_stop_outcome") == "continue" and cur_seq <= int(state.get("last_stop_event_count") or 0):
-                state["last_stop_outcome"] = "allow_stall_brake"
-                state["stall_brake_until_seq"] = cur_seq
-                write_state(state_dir, conv_id, state)
-                return {"decision": "allow"}
+                if streak >= 3:
+                    sys.stderr.write("[stop_gate] WARN: governance BLOCK 连续 3 次未消除，触发刹车放行\n")
+                    return {"decision": "allow"}
+                return {"decision": "continue", "reason": f"治理静态检查存在 BLOCK 项：\n{out[:800]}"}
+
+            if state.get("governance_block_streak"):
+                state["governance_block_streak"] = 0
 
             if _has_unverified_edit(state, events):
                 state["last_stop_outcome"] = "continue"

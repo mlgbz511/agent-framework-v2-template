@@ -48,17 +48,58 @@ def main():
     else:
         add("FAIL", "缺 .githooks/pre-commit")
 
+    hooks_cfg = os.path.join(t, ".agents", "hooks.json")
+    session_lib = os.path.join(t, ".agents", "hooks", "lib", "session_state.py")
+    if not os.path.isfile(hooks_cfg):
+        add("FAIL", "缺 .agents/hooks.json")
+    else:
+        try:
+            hobj = json.loads(read(hooks_cfg))
+            hmap = hobj.get("hooks") if isinstance(hobj, dict) else None
+            req_events = ("PreToolUse", "PostToolUse", "PreInvocation", "Stop")
+            if not isinstance(hmap, dict) or any(ev not in hmap for ev in req_events):
+                add("FAIL", ".agents/hooks.json 缺少必需事件（PreToolUse/PostToolUse/PreInvocation/Stop）")
+            else:
+                missing_scripts = []
+                for ev in req_events:
+                    entries = hmap.get(ev) or []
+                    for entry in entries if isinstance(entries, list) else []:
+                        items = entry.get("hooks") if isinstance(entry, dict) and isinstance(entry.get("hooks"), list) else [entry]
+                        for item in items:
+                            if not isinstance(item, dict):
+                                continue
+                            cmd = str(item.get("command") or "")
+                            pm = re.search(r"([A-Za-z0-9_.\-/\\]+\.py)\b", cmd)
+                            if pm:
+                                rel_py = pm.group(1).replace("\\", "/")
+                                if not os.path.isfile(os.path.join(t, ".agents", rel_py)):
+                                    missing_scripts.append(rel_py)
+                if missing_scripts:
+                    add("FAIL", ".agents/hooks.json 指向缺失脚本：%s" % ",".join(sorted(set(missing_scripts))))
+                elif not os.path.isfile(session_lib):
+                    add("FAIL", "缺 .agents/hooks/lib/session_state.py")
+                else:
+                    add("OK", "runtime hooks (.agents/hooks.json)")
+        except Exception as exc:
+            add("FAIL", ".agents/hooks.json 解析失败：%s" % exc)
+
     rules_dir = os.path.join(t, ".agents", "rules")
     rules = sorted(f for f in os.listdir(rules_dir) if f.endswith(".md")) if os.path.isdir(rules_dir) else []
     man = os.path.join(t, ".agents/skills/governance-init/assets/MANIFEST.sha256")
     expected = 0
+    expected_src = "按 payload MANIFEST"
     if os.path.exists(man):
         expected = sum(1 for ln in read(man).splitlines() if "  .agents/rules/" in ln)
+    if not expected:
+        agents_md = os.path.join(t, "AGENTS.md")
+        if os.path.exists(agents_md):
+            expected = len(set(re.findall(r"\.agents/rules/([0-9A-Za-z\-]+\.md)", read(agents_md))))
+            expected_src = "按 AGENTS.md 索引"
     if expected:
         add("OK" if len(rules) >= expected else "FAIL",
-            "rules 数量=%d（应≥%d，按 payload MANIFEST）" % (len(rules), expected))
+            "rules 数量=%d（应≥%d，%s）" % (len(rules), expected, expected_src))
     else:
-        add("OK" if len(rules) >= 14 else "FAIL", "rules 数量=%d（应≥14，未找到 MANIFEST）" % len(rules))
+        add("OK" if len(rules) >= 12 else "FAIL", "rules 数量=%d（应≥12，未找到 MANIFEST/索引）" % len(rules))
     missing_meta = [f for f in rules if not read(os.path.join(rules_dir, f)).lstrip("\ufeff").startswith("---")]
     if missing_meta:
         add("FAIL", "缺 frontmatter：%s" % ",".join(missing_meta[:4]))

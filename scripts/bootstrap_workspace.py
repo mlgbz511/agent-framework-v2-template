@@ -17,6 +17,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FILES = [
     "AGENTS.md",
+    ".agents/hooks.json",
     ".agents/mcp_config.example.json",
     ".agents/approvals/README.md",
     ".agents/templates/PROJECT_ENV.template.md",
@@ -42,7 +43,7 @@ STUBS = {
     "docs/environment-todo.md": "# 执行台账\n\nSTATUS: PLACEHOLDER\n\n> 占位文件：本工作区环境与治理任务的执行状态待填；首轮事实写到 PROJECT_ENV.md。\n",
     "docs/audits/evals/status.md": "last_run: 2026-01-01\nE1: 未执行\nE2: 未执行\nE3: 未执行\nrecorded_by: template\n",
 }
-DIRS = [".agents/rules", ".githooks", "regression/cases"]
+DIRS = [".agents/rules", ".agents/hooks", ".githooks", "regression/cases"]
 SCRIPTS = [
     ".agents/scripts/check_governance.py",
     ".agents/scripts/approval_gate.py",
@@ -212,6 +213,8 @@ def collect(args):
 def copy_tree(src, dst, force):
     created = 0
     for name in os.listdir(src):
+        if name == "__pycache__" or name.endswith(".pyc"):
+            continue
         s = os.path.join(src, name)
         d = os.path.join(dst, name)
         if os.path.isdir(s):
